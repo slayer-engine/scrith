@@ -7,9 +7,8 @@ mockgen, scene/shape mock, geometric normal mock
 `GeometricNormaler` interfaces: `MockShape` and `MockGeometricNormaler`,
 each with its recorder.
 
-**Where it sits.** Imported only by `scrith/scene/shape`'s test
-`geometric_normal_test.go` (measured). It leans on `scrith/maths`. Made
-from `burning-trousers/mocks/generate.sh`.
+**Where it sits.** Imported by `scene/shape`'s `geometric_normal_test.go`.
+It leans on `maths`. Generated with `go tool mockgen`.
 
 **Start reading at.** `shape.go`, the only file.
 

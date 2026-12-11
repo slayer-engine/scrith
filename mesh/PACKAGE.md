@@ -11,12 +11,11 @@ at the first query, not at construction. Variants carry rest points and fibres
 (`NewWithRestPoints`, `NewWithFibres`). A `Picker` picks surface sites;
 `Growers` builds hierarchies in parallel; `wind.go` moves a mesh.
 
-**Where it sits.** Imported by `bioforms/*`, `cast`, `typography`, `terrain`,
-`oakland`, `trace`, `burning-trousers/*` and `improv/cmd/caprica-place`, among others.
-It leans on `maths` and `scrith/scene/storage`. Not to be confused with `scrith/scene/shape`,
-which defines the interface, or `titan`, which makes ground over a map.
+**Where it sits.** Imported by `manufactory/bioforms/*`, `mesh/cast`,
+`typography`, `elements/earth/terrain`, `assets/oakland`, `slayer/trace` and
+`slayer/improv`, among others. It leans on `maths` and `scene/storage`. Not to
+be confused with `scene/shape`, which defines the interface, or
+`elements/earth/titan`, which makes ground over a map.
 
 **Start reading at.** `mesh.go` for `Mesh` and `New`; `hierarchy.go` for the
 bounding hierarchy; `picker.go` for surface picking.
-
-**Notes.** `burning-trousers/mesh` is a separate package with a similar name.

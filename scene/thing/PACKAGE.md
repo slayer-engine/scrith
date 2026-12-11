@@ -11,11 +11,11 @@ objects relative to parents, and `Nested`, `Spin`, `Growing`, `Orbit` and
 what a world holds; `Made` joins a measured material to a finish from
 `finishes.yaml`.
 
-**Where it sits.** Used by `gpu`, `trace`, `arid`, `session`, `bioforms/...`,
-`burning-trousers/...`, `scene/*` and many `cmd/` tools. Leans on
-`scrith/scene/shape`, `scrith/scene/medium`, `scrith/scene/sky`, `scrith/scene/texture`,
-`scrith/scene/storage`, `materials`, `film`, `mesh`. Not to be confused with
-`scrith/scene/shape` (bare geometry) or `scene/world` (planet terrain).
+**Where it sits.** Used by `slayer/gpu`, `slayer/trace`, `elements/water/arid`,
+`slayer/session`, `manufactory`, `slayer/scene/*` and CLI tools. Leans on
+`scene/shape`, `scene/medium`, `scene/sky`, `scene/texture`, `scene/storage`,
+`materials`, `film` and `mesh`. Not to be confused with `scene/shape` (bare
+geometry) or `slayer/scene/world` (planet terrain).
 
 **Start reading at.** `thing.go`; `made.go` and `finishes.yaml`;
 `motion_place.go`; `census.go`.

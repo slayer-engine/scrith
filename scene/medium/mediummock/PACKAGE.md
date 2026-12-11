@@ -6,10 +6,9 @@ scene/medium mock, participating medium mock
 **What it is.** Generated mocks of `scrith/scene/medium`'s `Medium` and
 `Timed` interfaces: `MockMedium` and `MockTimed`, each with its recorder.
 
-**Where it sits.** Imported only by tests: `gpu/beam_integral_test.go` and
-`scrith/scene/medium/forwarding_test.go` (measured). It leans on
-`scrith/maths` and `scrith/scene/medium`. Made from
-`burning-trousers/mocks/generate.sh`.
+**Where it sits.** Imported by tests in `slayer/gpu` and
+`scene/medium/forwarding_test.go`. It leans on `maths` and `scene/medium`.
+Generated with `go tool mockgen`.
 
 **Start reading at.** `medium.go`, the only file.
 

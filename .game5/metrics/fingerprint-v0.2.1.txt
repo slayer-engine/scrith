@@ -1,6 +1,6 @@
 fingerprint 2
-commit 74bf6665fc00e2bdb4618b973aa4c5dfcd4553a6
-tree 3254af71df94215daf9a1a191dde79cf2fcfff23
+commit 8231851d3b8e82393ccf37f1e1bc6f6169b2ea4c
+tree 1e176dc1859327fea491522a8854dea781fb661b
 dirty false
 package diskcache code 818 tests 1738 statements 275 covered 275 coverage 100.0 declared 79 packages-passed 1
 package diskcache/mocks code 98 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
@@ -70,6 +70,8 @@ package scene/medium/mediummock code 137 tests 0 statements 0 covered 0 coverage
 package scene/shape code 2624 tests 10289 statements 953 covered 953 coverage 100.0 declared 239 packages-passed 1
 package scene/shape/globe code 77 tests 304 statements 23 covered 23 coverage 100.0 declared 14 packages-passed 1
 package scene/shape/shapemock code 107 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
+package scene/shape/warp code 1620 tests 1715 statements 591 covered 591 coverage 100.0 declared 38 packages-passed 1
+package scene/shape/warp/mocks code 97 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
 package scene/sky code 659 tests 2258 statements 219 covered 219 coverage 100.0 declared 69 packages-passed 1
 package scene/sky/skymock code 55 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
 package scene/storage code 16 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
@@ -99,76 +101,77 @@ package slayerconfig/mocks code 55 tests 0 statements 0 covered 0 coverage 100.0
 package spectrum code 82 tests 169 statements 26 covered 26 coverage 100.0 declared 8 packages-passed 1
 package spectrum/lines code 67 tests 362 statements 9 covered 9 coverage 100.0 declared 12 packages-passed 1
 package trace/extant code 29 tests 69 statements 2 covered 2 coverage 100.0 declared 4 packages-passed 1
-total code 82460 tests 165629 statements 25252 covered 23610 coverage 93.5 declared 5339 packages-passed 69 packages 97
-sha256 b2e935bea010e9a1b51ce6828721b0082a694805579d097e4159d241537862c8
+total code 84177 tests 167344 statements 25843 covered 24201 coverage 93.6 declared 5377 packages-passed 70 packages 99
+sha256 d13d1a4af9ea4b01359611d11ebac56ae224cc68750cfd06ae9ee76b5321a80a
 
 unhashed
-timing diskcache 0.497s
-timing elements/air 6.494s
-timing elements/air/moonlight 0.190s
-timing elements/air/sky 9.229s
-timing elements/air/skyglow 0.460s
-timing elements/air/skylight 108.146s
-timing elements/earth/biome 0.395s
-timing elements/earth/occultation 0.261s
-timing elements/earth/planet 22.003s
-timing elements/earth/strew 0.214s
-timing elements/earth/terrain 0.314s
-timing elements/earth/titan 0.963s
-timing elements/earth/titan/over 18.367s
-timing elements/earth/titan/terrace 27.038s
-timing elements/earth/weather 7.476s
-timing elements/earth/weathering 1.127s
-timing elements/fire/embers 0.195s
-timing elements/fire/firefront 0.169s
-timing elements/fire/flame 1.773s
-timing elements/fire/plume 0.203s
-timing elements/water/arid 123.611s
-timing elements/water/arid/oceantex 45.368s
-timing film 0.179s
-timing materials 0.229s
-timing materials/fibre 0.143s
-timing materials/tissue 0.147s
-timing maths 2.446s
-timing maths/hexes 1.056s
-timing maths/noise 4.882s
-timing maths/strategies 0.235s
-timing maths/strategies/scrooge 0.157s
-timing mesh 2.968s
-timing mesh/cast 0.170s
-timing metal 0.242s
-timing music/beats 0.200s
-timing music/cheeptune 5.809s
-timing music/cuesheet 0.171s
-timing observability 1.129s
-timing observer 0.200s
-timing radiance 0.171s
-timing render/frame 0.203s
-timing research 0.196s
-timing scatter/mie 0.167s
-timing scatter/rayleigh 0.162s
-timing scene/autopopulate 0.178s
-timing scene/footprint 0.172s
-timing scene/gas 1.823s
-timing scene/medium 4.371s
-timing scene/shape 3.288s
-timing scene/shape/globe 0.170s
-timing scene/sky 0.787s
-timing scene/swatches 0.172s
-timing scene/texture 2.412s
-timing scene/thing 1.527s
-timing scene/voxel 0.396s
-timing scene/voxel/carve 0.308s
-timing scene/voxel/vox 0.227s
-timing simulation/flow 0.209s
-timing simulation/gravitational 0.202s
-timing simulation/internal/metalfft 0.162s
-timing simulation/internal/metalwave 0.194s
-timing simulation/optics 0.202s
-timing simulation/spectral 0.255s
-timing simulation/waves 0.220s
-timing slayerconfig 0.211s
-timing slayerconfig/configtest 0.159s
-timing spectrum 0.176s
-timing spectrum/lines 0.228s
-timing trace/extant 0.146s
+timing diskcache 0.348s
+timing elements/air 4.472s
+timing elements/air/moonlight 0.172s
+timing elements/air/sky 6.227s
+timing elements/air/skyglow 0.695s
+timing elements/air/skylight 87.160s
+timing elements/earth/biome 0.549s
+timing elements/earth/occultation 0.403s
+timing elements/earth/planet 14.629s
+timing elements/earth/strew 0.255s
+timing elements/earth/terrain 0.251s
+timing elements/earth/titan 0.734s
+timing elements/earth/titan/over 11.756s
+timing elements/earth/titan/terrace 18.497s
+timing elements/earth/weather 4.721s
+timing elements/earth/weathering 0.718s
+timing elements/fire/embers 0.160s
+timing elements/fire/firefront 0.143s
+timing elements/fire/flame 1.054s
+timing elements/fire/plume 0.171s
+timing elements/water/arid 88.296s
+timing elements/water/arid/oceantex 32.458s
+timing film 0.166s
+timing materials 0.184s
+timing materials/fibre 0.134s
+timing materials/tissue 0.134s
+timing maths 1.860s
+timing maths/hexes 0.654s
+timing maths/noise 3.473s
+timing maths/strategies 0.193s
+timing maths/strategies/scrooge 0.156s
+timing mesh 2.055s
+timing mesh/cast 0.155s
+timing metal 0.181s
+timing music/beats 0.165s
+timing music/cheeptune 4.380s
+timing music/cuesheet 0.163s
+timing observability 0.949s
+timing observer 0.187s
+timing radiance 0.159s
+timing render/frame 0.167s
+timing research 0.173s
+timing scatter/mie 0.137s
+timing scatter/rayleigh 0.143s
+timing scene/autopopulate 0.165s
+timing scene/footprint 0.167s
+timing scene/gas 1.462s
+timing scene/medium 3.228s
+timing scene/shape 2.280s
+timing scene/shape/globe 0.155s
+timing scene/shape/warp 3.282s
+timing scene/sky 0.596s
+timing scene/swatches 0.146s
+timing scene/texture 1.436s
+timing scene/thing 0.793s
+timing scene/voxel 0.331s
+timing scene/voxel/carve 0.286s
+timing scene/voxel/vox 0.189s
+timing simulation/flow 0.208s
+timing simulation/gravitational 0.189s
+timing simulation/internal/metalfft 0.166s
+timing simulation/internal/metalwave 0.170s
+timing simulation/optics 0.195s
+timing simulation/spectral 0.179s
+timing simulation/waves 0.185s
+timing slayerconfig 0.185s
+timing slayerconfig/configtest 0.123s
+timing spectrum 0.160s
+timing spectrum/lines 0.191s
+timing trace/extant 0.119s

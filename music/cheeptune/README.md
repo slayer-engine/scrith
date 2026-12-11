@@ -6,7 +6,7 @@ and music-driven scenes. It offers two machines: a four-channel Game Boy
 register simulation and a studio with FM, analogue, plucked, modal and
 drum voices, chords, pan, reverb and delay.
 
-start with [music in Slayer](../../doc/music.md) to choose a tune,
+start with [music in Slayer](https://github.com/slayer-engine/slayer/blob/main/doc/music.md) to choose a tune,
 add it to a job or synchronize the scene with it. these commands
 list built-in music and check the library in the checkout.
 

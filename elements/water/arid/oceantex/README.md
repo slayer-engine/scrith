@@ -31,7 +31,8 @@ The original phone demo wrote shore, cliff and overhead views, sea states,
 top-down tiles and water colour strips. The API above is the library
 entry point in this checkout.
 
-oceantex is a package of slayer: `github.com/slayer-engine/scrith/elements/water/arid/oceantex`.
+oceantex is a package of scrith (Slayer's foundation library):
+`github.com/slayer-engine/scrith/elements/water/arid/oceantex`.
 
 ## what is in it
 
@@ -92,7 +93,7 @@ table is slayer's.
 
 it is a pattern, not an import. the camera imports nothing from slayer, so
 slayer's `film.Lens` cannot be handed to `View` as it is. the package as a
-whole does depend on slayer: `shore.go` imports `slayer/titan`. three things
+whole does depend on `scrith/elements/earth/titan` (`shore.go`). three things
 differ:
 
 - up here is z (x east, y north); slayer's is y. an eye with no turn
@@ -104,7 +105,7 @@ differ:
 
 ## sources.yaml
 
-The [night water reflection source index](../../../doc/night-water-reflection-sources.md)
+The [night water reflection source index](https://github.com/slayer-engine/slayer/blob/main/doc/night-water-reflection-sources.md)
 lists additional publications on water glints, city lights and reflection
 filtering. They are references for investigation, not new numeric claims.
 

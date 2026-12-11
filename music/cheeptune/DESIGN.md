@@ -87,7 +87,7 @@ supplies that clock, including any playback latency correction.
 - `ok` is false before the first sample and after non-looping audio
   ends. the other values are zero in those cases.
 
-Slayer uses this clock for [music-driven scenes](../../doc/music.md).
+Slayer uses this clock for [music-driven scenes](https://github.com/slayer-engine/slayer/blob/main/doc/music.md).
 a separate audio player supplies its own start time.
 
 ## Judging a keypress

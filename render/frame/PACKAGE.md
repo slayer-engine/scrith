@@ -8,10 +8,9 @@ light, coverage and first-hit depth. It is the handoff between tracing a
 scene and developing or displaying the image. It checks where a pixel goes,
 not what the pixel holds.
 
-**Where it sits.** Imported by many packages (`door`, `render/colour`,
-`manufactory/bioforms/diffusion`, `burning-trousers/...`, `cmd/...`).
-Leans only on `maths`. Not to be confused with `scene/frame` (an anchored
-world and render-relative positions) or `ninjafilm/frame` (see
-`render/carry`).
+**Where it sits.** Imported by `slayer/door`, `slayer/render`, `slayer/gpu`,
+`slayer/trace` and `manufactory/bioforms/diffusion`. Leans only on `maths`.
+Not to be confused with `slayer/scene/frame` (an anchored world and
+render-relative positions) or `ninjafilm/frame`.
 
 **Start reading at.** `frame.go`.
