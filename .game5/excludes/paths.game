@@ -1,0 +1,5 @@
+# The original Cassini and Huygens models are kept for the record.
+# Slayer excludes these same binary files with approval.
+research/cassini-huygens/attached.glb
+research/cassini-huygens/cassini.glb
+research/cassini-huygens/huygens.glb

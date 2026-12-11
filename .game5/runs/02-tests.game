@@ -1,0 +1,7 @@
+# the tests of every package, checked and judged. test-lint is cheap and
+# reads no model: each test has its header, its names resolve, and it is paired
+# with an anti-test. test-audit spends model calls: a model judges each test
+# and its anti-test from their bodies, and writes report.md under
+# .game5/testing/audit. run it when asked. see tooling's LINT-AND-AUDIT design.
+test-lint . :: go tool testaudit lint ./...
+test-audit . :: go tool testaudit audit --runner claude ./...

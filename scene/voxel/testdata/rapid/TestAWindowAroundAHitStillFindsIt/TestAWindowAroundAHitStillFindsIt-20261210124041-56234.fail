@@ -1,0 +1,77 @@
+# 2026/12/10 12:40:41.427400 [TestAWindowAroundAHitStillFindsIt] [rapid] draw across: 1
+# 2026/12/10 12:40:41.427404 [TestAWindowAroundAHitStillFindsIt] [rapid] draw up: 2
+# 2026/12/10 12:40:41.427405 [TestAWindowAroundAHitStillFindsIt] [rapid] draw deep: 5
+# 2026/12/10 12:40:41.427405 [TestAWindowAroundAHitStillFindsIt] [rapid] draw size: 1
+# 2026/12/10 12:40:41.427408 [TestAWindowAroundAHitStillFindsIt] [rapid] draw filled: []int{0}
+# 2026/12/10 12:40:41.427411 [TestAWindowAroundAHitStillFindsIt] [rapid] draw x: 0.25
+# 2026/12/10 12:40:41.427412 [TestAWindowAroundAHitStillFindsIt] [rapid] draw y: -1
+# 2026/12/10 12:40:41.427412 [TestAWindowAroundAHitStillFindsIt] [rapid] draw z: 1
+# 2026/12/10 12:40:41.427413 [TestAWindowAroundAHitStillFindsIt] [rapid] draw east: 0.09375
+# 2026/12/10 12:40:41.427413 [TestAWindowAroundAHitStillFindsIt] [rapid] draw up: 0.125
+# 2026/12/10 12:40:41.427415 [TestAWindowAroundAHitStillFindsIt] [rapid] draw south: -1
+# 2026/12/10 12:40:41.427416 [TestAWindowAroundAHitStillFindsIt] {{0.2514142135623731 -0.9982679491924311 1.0022360679774998} {0.09419659858202406 0.12544345894870393 -0.9876188229385677}}: the first hit at 2.5336050810902226, in a window round it 2.533605081090222, true
+# 
+v0.4.8#4019885255653730259
+0x0
+0x0
+0x0
+0x0
+0x0
+0x1
+0x0
+0x6b74f03291620
+0x4
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x5555555555555
+0x0
+0x0
+0x0
+0x0
+0x0
+0x10000000000000
+0x0
+0x1
+0x0
+0x0
+0x0
+0x10000000000000
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x6856c47037428
+0x4
+0x0
+0x1
+0x8000000000000
+0x0
+0x0
+0x3723723723724
+0x3
+0x0
+0x0
+0x0
+0x10000000000000
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0

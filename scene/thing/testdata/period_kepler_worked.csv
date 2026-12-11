@@ -1,0 +1,4 @@
+name,mass,radius,seconds,tolerance
+io round jupiter,1.898e27,421.7e6,152928,0.0113
+the earth round the sun,1.989e30,1.496e11,31557600,0.0028
+one kilogram at one metre,1,1,769089.720197,1e-9

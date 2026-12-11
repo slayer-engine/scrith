@@ -1,0 +1,3 @@
+# Game classifies the lower-case spelling of Anthropic as a session URL.
+# This file names the public provider's setting; it moved here from slayer.
+allow slayerconfig/slayerconfig.go sessions

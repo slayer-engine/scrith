@@ -1,0 +1,3 @@
+# hot-path non-draw tests for scrith foundation and flame packages.
+test-hot . :: go test -count=1 ./maths ./maths/noise ./maths/hexes ./scene/thing ./scene/swatches ./scene/medium ./scene/shape ./render/frame ./diskcache
+test-hot . :: go test -count=1 ./elements/fire/flame

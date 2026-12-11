@@ -1,0 +1,4 @@
+# generated mocks for this repo; mockgen is pinned in go.mod as a tool.
+mocks . :: go tool mockgen -write_package_comment=false -destination observability/mocks/writer.go -package mocks io Writer
+mocks . :: go tool mockgen -write_package_comment=false -destination elements/earth/titan/mocks/sphere.go -package mocks github.com/slayer-engine/scrith/elements/earth/titan Sphere
+mocks . :: go tool mockgen -write_package_comment=false -source elements/air/air.go -mock_names=air=MockAir -destination elements/air/mocks/air.go -package mocks

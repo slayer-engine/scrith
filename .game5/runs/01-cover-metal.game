@@ -1,0 +1,4 @@
+# the coverage of the four Metal packages, the plain and draw tiers merged:
+# the functions under 100%, each package's figure, and the merged profile.
+# the draw tier runs on the gpu lane. see scripts/metal-cover.sh.
+cover-metal . :: sh scripts/metal-cover.sh
