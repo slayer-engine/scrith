@@ -19,9 +19,16 @@ A guide to package responsibilities and boundaries in
 - **[maths/strategies/scrooge](maths/strategies/scrooge/PACKAGE.md):** demand-driven
   detail budgeting so nothing is built finer than a picture can show.
 - **[mesh](mesh/PACKAGE.md):** validated triangle meshes with lazy bounding
-  hierarchies, surface picking, rest points, fibres and wind deformation.
+  hierarchies, surface picking, rest points, fibres, wind deformation,
+  pre-validation `RawSurface` and `PointCloud`, `VertexColour` and `SolidShells`.
 - **[mesh/cast](mesh/cast/PACKAGE.md):** dual triangle mesh construction from
   a hexagonal tiling.
+- **[printcheck](printcheck/PACKAGE.md):** read-only manufacturing checks
+  (manifoldness, pinch vertices, self-intersections, shell containment,
+  cavities, sampled wall thickness, evacuation, overhangs and build envelopes).
+- **[repair](repair/PACKAGE.md):** explicit opt-in mesh and point-cloud repair
+  (welding, area/confidence pruning, shell orientation, planar/plinth capping,
+  budgeted Generalized Winding Number remeshing and point-cloud reconstruction).
 - **[scene/shape](scene/shape/PACKAGE.md):** local-space shapes (`Shape`,
   `Hitter`, `GeometricNormaler`, `Sphere`, `Plane`, `Tube`, `Mesh`,
   `MeshGroup`, `HeightField`).

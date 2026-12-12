@@ -78,6 +78,7 @@ var (
 // in many places at once, and be asked from many goroutines.
 type Mesh struct {
 	fibres   *FibreField
+	colours  *VertexColour
 	rest     []maths.Vec
 	points   []maths.Vec
 	faces    []face

@@ -1,4 +1,4 @@
-written by `game signature` and committed. taken at 7a622e5.
+written by `game signature` and committed. taken at 1e5b231.
 
 # signature
 
@@ -6,7 +6,7 @@ written by `game signature` and committed. taken at 7a622e5.
 
 | directory | go | test | ratio | other | files |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| . | 0 | 0 | - | 764 | 8 |
+| . | 0 | 0 | - | 825 | 9 |
 | .game5 | 0 | 0 | - | 1 | 1 |
 | .game5/excludes | 0 | 0 | - | 5 | 1 |
 | .game5/lint | 0 | 0 | - | 19 | 3 |
@@ -78,7 +78,7 @@ written by `game signature` and committed. taken at 7a622e5.
 | maths/strategies/scrooge | 500 | 739 | 1.5 | 9 | 13 |
 | maths/strategies/scrooge/mocks | 136 | 0 | 0.0 | 15 | 3 |
 | maths/testdata | 0 | 0 | - | 473 | 19 |
-| mesh | 2414 | 6833 | 2.8 | 21 | 48 |
+| mesh | 3310 | 7512 | 2.3 | 26 | 54 |
 | mesh/cast | 85 | 132 | 1.6 | 18 | 3 |
 | mesh/mocks | 69 | 0 | 0.0 | 23 | 3 |
 | mesh/testdata | 0 | 0 | - | 1234 | 79 |
@@ -95,9 +95,11 @@ written by `game signature` and committed. taken at 7a622e5.
 | observability | 1364 | 2931 | 2.1 | 22 | 34 |
 | observability/mocks | 207 | 0 | 0.0 | 23 | 5 |
 | observer | 158 | 420 | 2.7 | 18 | 7 |
+| printcheck | 1163 | 506 | 0.4 | 20 | 6 |
 | radiance | 37 | 125 | 3.4 | 14 | 3 |
 | render/frame | 137 | 874 | 6.4 | 16 | 7 |
 | render/frame/testdata | 0 | 0 | - | 78 | 1 |
+| repair | 1576 | 703 | 0.4 | 20 | 9 |
 | research | 61 | 212 | 3.5 | 1481 | 8 |
 | research/cassini-huygens | 0 | 0 | - | 57 | 5 |
 | research/new-horizons/vtad | 0 | 0 | - | 107 | 5 |
@@ -108,10 +110,10 @@ written by `game signature` and committed. taken at 7a622e5.
 | scene/footprint/testdata | 0 | 0 | - | 50 | 1 |
 | scene/gas | 830 | 2564 | 3.1 | 21 | 24 |
 | scene/gas/gasmock | 57 | 0 | 0.0 | 17 | 2 |
-| scene/medium | 3857 | 12092 | 3.1 | 791 | 93 |
+| scene/medium | 3857 | 12137 | 3.1 | 791 | 94 |
 | scene/medium/mediummock | 137 | 0 | 0.0 | 15 | 2 |
 | scene/medium/testdata | 93 | 0 | 0.0 | 4041 | 54 |
-| scene/shape | 2624 | 10289 | 3.9 | 59 | 62 |
+| scene/shape | 2624 | 10334 | 3.9 | 59 | 63 |
 | scene/shape/globe | 77 | 304 | 3.9 | 20 | 5 |
 | scene/shape/shapemock | 107 | 0 | 0.0 | 15 | 2 |
 | scene/shape/testdata | 0 | 0 | - | 1923 | 59 |
@@ -125,10 +127,10 @@ written by `game signature` and committed. taken at 7a622e5.
 | scene/texture | 2992 | 7773 | 2.6 | 556 | 80 |
 | scene/texture/mocks | 125 | 0 | 0.0 | 20 | 4 |
 | scene/texture/testdata | 0 | 0 | - | 78 | 1 |
-| scene/thing | 3776 | 9587 | 2.5 | 225 | 76 |
+| scene/thing | 3776 | 9632 | 2.6 | 225 | 77 |
 | scene/thing/mocks | 111 | 0 | 0.0 | 24 | 4 |
 | scene/thing/testdata | 0 | 0 | - | 2095 | 77 |
-| scene/voxel | 2500 | 4134 | 1.7 | 38 | 32 |
+| scene/voxel | 2592 | 4237 | 1.6 | 39 | 34 |
 | scene/voxel/carve | 1201 | 1309 | 1.1 | 28 | 14 |
 | scene/voxel/testdata/rapid/TestAWindowAroundAHitStillFindsIt | 0 | 0 | - | 77 | 1 |
 | scene/voxel/vox | 481 | 415 | 0.9 | 27 | 5 |
@@ -152,15 +154,15 @@ written by `game signature` and committed. taken at 7a622e5.
 | spectrum/lines | 67 | 362 | 5.4 | 20 | 5 |
 | spectrum/lines/testdata | 0 | 0 | - | 19 | 1 |
 | trace/extant | 29 | 69 | 2.4 | 14 | 4 |
-| total | 84375 | 167344 | 2.0 | 39042 | 2111 |
+| total | 88102 | 169470 | 1.9 | 39149 | 2138 |
 
 ## by language
 
 | language | files | lines |
 | --- | ---: | ---: |
-| go | 591 | 84375 |
-| go test | 880 | 167344 |
-| markdown | 119 | 5401 |
+| go | 607 | 88102 |
+| go test | 888 | 169470 |
+| markdown | 122 | 5508 |
 | shell | 17 | 135 |
 | c | 4 | 314 |
 | yaml | 55 | 15684 |
@@ -173,7 +175,7 @@ written by `game signature` and committed. taken at 7a622e5.
 packages by band.
 
 ```
-fewer           33  ################################
+fewer           35  ##################################
 about as many   15  ###############
 twice           42  ########################################
 five times      12  ############
@@ -182,6 +184,6 @@ more             0
 
 ## totals
 
-lines     go 84375, go test 167344, everything 290761
-files     2111
-packages  102
+lines     go 88102, go test 169470, everything 296721
+files     2138
+packages  104

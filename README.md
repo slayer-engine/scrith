@@ -20,7 +20,7 @@ authoring, tracing and development live in
 in [ninjafilm](https://github.com/slayer-engine/ninjafilm); and the macOS
 editor lives in [Ferruccio](https://github.com/slayer-engine/ferruccio).
 
-**[Package map](PACKAGES.md)** · **[Contributing](CONTRIBUTING.md)** · **[Agent guide](AGENTS.md)** · **[Warp authoring](doc/warp-authoring.md)** · **[Slayer engine](https://github.com/slayer-engine/slayer)**
+**[Package map](PACKAGES.md)** · **[Changelog](CHANGELOG.md)** · **[Contributing](CONTRIBUTING.md)** · **[Agent guide](AGENTS.md)** · **[Warp authoring](doc/warp-authoring.md)** · **[Slayer engine](https://github.com/slayer-engine/slayer)**
 
 ## Checked geometry with Warp
 
@@ -38,7 +38,7 @@ directly through `slayer/trace` on `scene/shape/warp`._
 
 | Area | Packages | Summary |
 |---|---|---|
-| Geometry and arithmetic | `maths`, `maths/hexes`, `maths/noise`, `maths/strategies`, `mesh`, `scene/shape`, `scene/shape/warp`, `scene/voxel` | Right-handed Y-up vectors, rays, boxes, meshes, checked parametric/implicit sweeps and voxel grids. |
+| Geometry and arithmetic | `maths`, `maths/hexes`, `maths/noise`, `maths/strategies`, `mesh`, `printcheck`, `repair`, `scene/shape`, `scene/shape/warp`, `scene/voxel` | Right-handed Y-up vectors, rays, boxes, meshes, manufacturing checks, opt-in scan repair, checked sweeps and voxel grids. |
 | Materials and light | `materials`, `radiance`, `spectrum`, `observer`, `scatter/mie`, `scatter/rayleigh` | Measured refractive indices, Planck emission, spectral-to-linear-RGB conversion and scattering laws. |
 | Scene primitives | `scene/thing`, `scene/medium`, `scene/gas`, `scene/sky`, `scene/texture`, `scene/storage`, `scene/footprint` | Local geometry placed with materials, participating media, distant skies and 3D procedural textures. |
 | Physical elements | `elements/air/...`, `elements/earth/...`, `elements/fire/...`, `elements/water/...` | Atmospheric scattering, terrain and weather, firelight and plumes, and physical ocean rendering. |

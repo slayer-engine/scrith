@@ -34,5 +34,6 @@ and that normals are one long or nothing. `bench_test.go` times `Hit` on a
 grid of 256 cubes a side.
 
 **Start reading at.** `voxel.go` for `Grid`, `New`, `At` and `Set`;
-`hit.go` for the ray walk and the normals. The tests: `refusals_test.go` for
-`New` and `Paint`, `hit_test.go` and `gaps_test.go` for rays and normals.
+`hit.go` for the ray walk and the normals; `field.go` and `painted_mesh.go`
+for `FieldSurfaceWith` and `FieldSurfacePainted`. The tests: `refusals_test.go`
+for `New` and `Paint`, `hit_test.go` and `gaps_test.go` for rays and normals.

@@ -27,9 +27,9 @@ type FieldFinish struct {
 	Smooth               func(SmoothingVertex) maths.Vec
 }
 
-// FieldSurfaceWith contours a field with optional smoothing. Smoothing
-// blends shading normals. Smooth, if supplied, also repositions vertices.
-func (g *Grid) FieldSurfaceWith(field SurfaceField, finish FieldFinish) ([]PaintedSurface, error) {
+// prepareFieldSurface validates inputs, contours the field, refines edges, and
+// assigns per-face paints without splitting triangles across paint transitions.
+func (g *Grid) prepareFieldSurface(field SurfaceField, finish FieldFinish) (*fittedSurface, error) {
 	tolerance := finish.Tolerance
 	if field == nil || !(tolerance >= 0) || math.IsInf(tolerance, 0) ||
 		!(finish.Smoothing >= 0 && finish.Smoothing <= 1) {
@@ -48,6 +48,16 @@ func (g *Grid) FieldSurfaceWith(field SurfaceField, finish FieldFinish) ([]Paint
 		}
 	}
 	if err := skin.paintFieldFaces(); err != nil {
+		return nil, err
+	}
+	return skin, nil
+}
+
+// FieldSurfaceWith contours a field with optional smoothing. Smoothing
+// blends shading normals. Smooth, if supplied, also repositions vertices.
+func (g *Grid) FieldSurfaceWith(field SurfaceField, finish FieldFinish) ([]PaintedSurface, error) {
+	skin, err := g.prepareFieldSurface(field, finish)
+	if err != nil {
 		return nil, err
 	}
 	if err := skin.dividePaint(); err != nil {

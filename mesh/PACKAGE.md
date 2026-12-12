@@ -2,20 +2,25 @@
 
 rg search terms: triangle mesh, bounding hierarchy, ray hit, nearest point,
 New, NewWithFibres, Picker, Chord, Growers, rest points, wind, shape.Shape,
-BVH, tree growth
+BVH, tree growth, RawSurface, PointCloud, VertexColour, SolidShells
 
 **What it is.** Slayer's triangle mesh. `New` validates the geometry and
 returns a `Mesh` that implements `scene/shape.Shape` (bounds, distance, hit,
 normal). A bounding hierarchy for ray and nearest-point queries is grown once,
-at the first query, not at construction. Variants carry rest points and fibres
-(`NewWithRestPoints`, `NewWithFibres`). A `Picker` picks surface sites;
-`Growers` builds hierarchies in parallel; `wind.go` moves a mesh.
+at the first query, not at construction. Variants carry rest points, fibres
+and vertex colours (`NewWithRestPoints`, `NewWithFibres`, `WithColours`).
+
+**Pre-validation and void containers.** `RawSurface` holds bounded triangle
+soups with explicit defects for `printcheck` and `repair`, with BVH nearest,
+ray-hit and winding queries. `PointCloud` holds bounded 3D observations.
+`SolidShells` pairs a closed exterior `Mesh` with enclosed void shells.
 
 **Where it sits.** Imported by `manufactory/bioforms/*`, `mesh/cast`,
-`typography`, `elements/earth/terrain`, `assets/oakland`, `slayer/trace` and
-`slayer/improv`, among others. It leans on `maths` and `scene/storage`. Not to
-be confused with `scene/shape`, which defines the interface, or
-`elements/earth/titan`, which makes ground over a map.
+`printcheck`, `repair`, `typography`, `elements/earth/terrain`,
+`assets/oakland`, `slayer/trace` and `slayer/improv`. It leans on `maths` and
+`scene/storage`. Not to be confused with `scene/shape`, which defines the
+interface, or `elements/earth/titan`, which makes ground over a map.
 
-**Start reading at.** `mesh.go` for `Mesh` and `New`; `hierarchy.go` for the
-bounding hierarchy; `picker.go` for surface picking.
+**Start reading at.** `mesh.go` for `Mesh` and `New`; `raw.go`,
+`pointcloud.go`, `colour.go` and `solids.go` for exchange inputs;
+`hierarchy.go` for the bounding hierarchy; `picker.go` for surface picking.
