@@ -1,6 +1,5 @@
-// Package gas supplies band-dependent absorption, scattering, and phase
-// functions. Extinction combines absorption and scattering losses. Emission is
-// not implemented: stored line data does not yet produce emitted light.
+// Package gas supplies band-dependent absorption, scattering, phase, and
+// emission line functions. Extinction combines absorption and scattering losses.
 //
 // The same coefficients serve view rays, lamp transmission, and cutoffs.
 // Comments distinguish sourced values from unverified or artistically tuned
@@ -161,10 +160,39 @@ func (g Gas) Inscatter(band maths.Band, light maths.Light,
 	return light.Scale(g.Scatter(band) * g.PhaseAt(cos))
 }
 
+// Emit returns the emission strength per metre for band at the given
+// excitation (unitless, >= 0). Returns zero when excitation is non-positive
+// or the gas has no matching line at band.Nanometres.
+func (g Gas) Emit(band maths.Band, excitation float64) float64 {
+	if excitation <= 0 || len(g.Lines) == 0 {
+		return 0
+	}
+	strength, ok := g.Lines[band.Nanometres]
+	if !ok || strength <= 0 {
+		return 0
+	}
+	return strength * excitation
+}
+
+// EmitRange returns the total emission strength per metre of all lines falling
+// inside radiation range r at the given excitation.
+func (g Gas) EmitRange(r radiation.Range, excitation float64) float64 {
+	if excitation <= 0 || len(g.Lines) == 0 {
+		return 0
+	}
+	var sum float64
+	for nm, strength := range g.Lines {
+		if strength > 0 && thing.Range(maths.Band{Nanometres: nm}) == r {
+			sum += strength * excitation
+		}
+	}
+	return sum
+}
+
 // Spectrum is the gas as a thing.Spectrum for a volume whose unit is metres
 // times unit, at unit density: how much of each range passes one unit, by
 // beer's law, and what each range gives off, zero here since lines are the
-// aurora's and not this table's.
+// aurora's and not this table's. Use EmissionSpectrum to include line emission.
 func (g Gas) Spectrum(unit float64) *thing.Spectrum {
 	passes := map[radiation.Range]float64{}
 	for r, o := range g.Ranges {
@@ -176,4 +204,20 @@ func (g Gas) Spectrum(unit float64) *thing.Spectrum {
 	}
 	return &thing.Spectrum{Passes: passes,
 		Gives: map[radiation.Range]float64{}}
+}
+
+// EmissionSpectrum returns the gas as a thing.Spectrum including line emission
+// from g.Lines scaled by unit and excitation.
+func (g Gas) EmissionSpectrum(unit, excitation float64) *thing.Spectrum {
+	spec := g.Spectrum(unit)
+	if excitation <= 0 || unit <= 0 || len(g.Lines) == 0 {
+		return spec
+	}
+	for nm, strength := range g.Lines {
+		if strength > 0 {
+			r := thing.Range(maths.Band{Nanometres: nm})
+			spec.Gives[r] += strength * excitation * unit
+		}
+	}
+	return spec
 }

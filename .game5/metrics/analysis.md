@@ -1,4 +1,4 @@
-written by `game signature` and committed. taken at 1e5b231.
+written by `game signature` and committed. taken at d2c7615-dirty.
 
 # signature
 
@@ -6,19 +6,23 @@ written by `game signature` and committed. taken at 1e5b231.
 
 | directory | go | test | ratio | other | files |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| . | 0 | 0 | - | 825 | 9 |
+| . | 0 | 0 | - | 910 | 9 |
 | .game5 | 0 | 0 | - | 1 | 1 |
 | .game5/excludes | 0 | 0 | - | 5 | 1 |
 | .game5/lint | 0 | 0 | - | 19 | 3 |
 | .game5/omissions | 0 | 0 | - | 6 | 1 |
-| .game5/runs | 0 | 0 | - | 30 | 13 |
+| .game5/runs | 0 | 0 | - | 31 | 13 |
 | .game5/sweep | 0 | 0 | - | 3 | 1 |
 | .github | 0 | 0 | - | 8 | 1 |
+| assess | 1146 | 467 | 0.4 | 15 | 7 |
+| assess/mocks | 166 | 0 | 0.0 | 0 | 1 |
+| cmd/testschema | 206 | 0 | 0.0 | 0 | 1 |
 | diskcache | 818 | 1738 | 2.1 | 55 | 20 |
 | diskcache/mocks | 98 | 0 | 0.0 | 5 | 2 |
 | diskcache/testdata | 0 | 0 | - | 20 | 1 |
-| doc | 0 | 0 | - | 301 | 2 |
-| doc/media | 0 | 0 | - | 0 | 2 |
+| doc | 0 | 0 | - | 896 | 7 |
+| doc/media | 0 | 0 | - | 0 | 5 |
+| doc/media/assets | 0 | 0 | - | 134 | 1 |
 | elements/air | 2631 | 5976 | 2.3 | 726 | 39 |
 | elements/air/mocks | 84 | 0 | 0.0 | 16 | 2 |
 | elements/air/moonlight | 274 | 708 | 2.6 | 9 | 9 |
@@ -58,7 +62,7 @@ written by `game signature` and committed. taken at 1e5b231.
 | elements/water/arid/oceantex/data | 0 | 0 | - | 277 | 1 |
 | elements/water/arid/oceantex/mocks | 85 | 0 | 0.0 | 20 | 3 |
 | film | 862 | 1758 | 2.0 | 24 | 24 |
-| materials | 1152 | 2483 | 2.2 | 22 | 25 |
+| materials | 1305 | 2537 | 1.9 | 22 | 26 |
 | materials/fibre | 310 | 255 | 0.8 | 111 | 6 |
 | materials/testdata | 0 | 0 | - | 74 | 1 |
 | materials/testdata/main/Ag/nk | 0 | 0 | - | 62 | 1 |
@@ -69,7 +73,7 @@ written by `game signature` and committed. taken at 1e5b231.
 | materials/testdata/main/GaAs/nk | 0 | 0 | - | 59 | 1 |
 | materials/testdata/main/Ti/nk | 0 | 0 | - | 62 | 1 |
 | materials/tissue | 124 | 110 | 0.9 | 20 | 3 |
-| maths | 853 | 3646 | 4.3 | 27 | 36 |
+| maths | 992 | 4214 | 4.2 | 27 | 37 |
 | maths/hexes | 904 | 2618 | 2.9 | 9 | 11 |
 | maths/hexes/mocks | 196 | 0 | 0.0 | 5 | 2 |
 | maths/noise | 499 | 1903 | 3.8 | 11 | 10 |
@@ -78,7 +82,7 @@ written by `game signature` and committed. taken at 1e5b231.
 | maths/strategies/scrooge | 500 | 739 | 1.5 | 9 | 13 |
 | maths/strategies/scrooge/mocks | 136 | 0 | 0.0 | 15 | 3 |
 | maths/testdata | 0 | 0 | - | 473 | 19 |
-| mesh | 3310 | 7512 | 2.3 | 26 | 54 |
+| mesh | 3310 | 7467 | 2.3 | 26 | 53 |
 | mesh/cast | 85 | 132 | 1.6 | 18 | 3 |
 | mesh/mocks | 69 | 0 | 0.0 | 23 | 3 |
 | mesh/testdata | 0 | 0 | - | 1234 | 79 |
@@ -95,7 +99,7 @@ written by `game signature` and committed. taken at 1e5b231.
 | observability | 1364 | 2931 | 2.1 | 22 | 34 |
 | observability/mocks | 207 | 0 | 0.0 | 23 | 5 |
 | observer | 158 | 420 | 2.7 | 18 | 7 |
-| printcheck | 1163 | 506 | 0.4 | 20 | 6 |
+| printcheck | 1199 | 566 | 0.5 | 20 | 6 |
 | radiance | 37 | 125 | 3.4 | 14 | 3 |
 | render/frame | 137 | 874 | 6.4 | 16 | 7 |
 | render/frame/testdata | 0 | 0 | - | 78 | 1 |
@@ -108,16 +112,16 @@ written by `game signature` and committed. taken at 1e5b231.
 | scene/autopopulate | 338 | 685 | 2.0 | 31 | 10 |
 | scene/footprint | 305 | 722 | 2.4 | 17 | 11 |
 | scene/footprint/testdata | 0 | 0 | - | 50 | 1 |
-| scene/gas | 830 | 2564 | 3.1 | 21 | 24 |
+| scene/gas | 874 | 2626 | 3.0 | 21 | 25 |
 | scene/gas/gasmock | 57 | 0 | 0.0 | 17 | 2 |
-| scene/medium | 3857 | 12137 | 3.1 | 791 | 94 |
+| scene/medium | 4245 | 13713 | 3.2 | 797 | 94 |
 | scene/medium/mediummock | 137 | 0 | 0.0 | 15 | 2 |
 | scene/medium/testdata | 93 | 0 | 0.0 | 4041 | 54 |
-| scene/shape | 2624 | 10334 | 3.9 | 59 | 63 |
+| scene/shape | 2624 | 10289 | 3.9 | 59 | 62 |
 | scene/shape/globe | 77 | 304 | 3.9 | 20 | 5 |
 | scene/shape/shapemock | 107 | 0 | 0.0 | 15 | 2 |
 | scene/shape/testdata | 0 | 0 | - | 1923 | 59 |
-| scene/shape/warp | 1620 | 1715 | 1.1 | 105 | 13 |
+| scene/shape/warp | 5610 | 3997 | 0.7 | 122 | 32 |
 | scene/shape/warp/mocks | 97 | 0 | 0.0 | 0 | 1 |
 | scene/sky | 659 | 2258 | 3.4 | 19 | 22 |
 | scene/sky/skymock | 55 | 0 | 0.0 | 9 | 2 |
@@ -127,10 +131,10 @@ written by `game signature` and committed. taken at 1e5b231.
 | scene/texture | 2992 | 7773 | 2.6 | 556 | 80 |
 | scene/texture/mocks | 125 | 0 | 0.0 | 20 | 4 |
 | scene/texture/testdata | 0 | 0 | - | 78 | 1 |
-| scene/thing | 3776 | 9632 | 2.6 | 225 | 77 |
+| scene/thing | 3776 | 9587 | 2.5 | 225 | 76 |
 | scene/thing/mocks | 111 | 0 | 0.0 | 24 | 4 |
 | scene/thing/testdata | 0 | 0 | - | 2095 | 77 |
-| scene/voxel | 2592 | 4237 | 1.6 | 39 | 34 |
+| scene/voxel | 2700 | 4430 | 1.6 | 39 | 35 |
 | scene/voxel/carve | 1201 | 1309 | 1.1 | 28 | 14 |
 | scene/voxel/testdata/rapid/TestAWindowAroundAHitStillFindsIt | 0 | 0 | - | 77 | 1 |
 | scene/voxel/vox | 481 | 415 | 0.9 | 27 | 5 |
@@ -154,36 +158,38 @@ written by `game signature` and committed. taken at 1e5b231.
 | spectrum/lines | 67 | 362 | 5.4 | 20 | 5 |
 | spectrum/lines/testdata | 0 | 0 | - | 19 | 1 |
 | trace/extant | 29 | 69 | 2.4 | 14 | 4 |
-| total | 88102 | 169470 | 1.9 | 39149 | 2138 |
+| waypoints | 2176 | 5182 | 2.4 | 13 | 21 |
+| waypoints/frame | 1135 | 3387 | 3.0 | 88 | 6 |
+| total | 97789 | 183166 | 1.9 | 40103 | 2203 |
 
 ## by language
 
 | language | files | lines |
 | --- | ---: | ---: |
-| go | 607 | 88102 |
-| go test | 888 | 169470 |
-| markdown | 122 | 5508 |
+| go | 645 | 97789 |
+| go test | 902 | 183166 |
+| markdown | 130 | 6250 |
 | shell | 17 | 135 |
 | c | 4 | 314 |
-| yaml | 55 | 15684 |
+| yaml | 57 | 15895 |
 | json | 108 | 6883 |
-| game | 20 | 64 |
-| other | 317 | 10561 |
+| game | 20 | 65 |
+| other | 320 | 10561 |
 
 ## go tests against go
 
 packages by band.
 
 ```
-fewer           35  ##################################
-about as many   15  ###############
-twice           42  ########################################
-five times      12  ############
+fewer           39  ####################################
+about as many   14  #############
+twice           44  ########################################
+five times      12  ###########
 more             0
 ```
 
 ## totals
 
-lines     go 88102, go test 169470, everything 296721
-files     2138
-packages  104
+lines     go 97789, go test 183166, everything 321058
+files     2203
+packages  109

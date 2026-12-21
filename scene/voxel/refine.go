@@ -11,6 +11,11 @@ import (
 // midpoint per requested edge across every triangle that uses it.
 const fieldRefinementPasses = 3
 
+// minRefineSinSq is a picked quality threshold (sin theta > 1e-4 at every
+// triangle corner) that keeps refined children far above shape.Mesh's 1e-12
+// collinearity refusal even after subsequent paint-boundary edge splits.
+const minRefineSinSq = 1e-8
+
 type surfaceEdge [2]int
 
 // edgeOf assigns an unordered vertex pair a stable key.
@@ -32,12 +37,13 @@ func (skin *fittedSurface) refine(tolerance float64) error {
 		if skin.failure != nil {
 			return skin.failure
 		}
+		skin.dropUnsafeSplits(splits)
 		refined := make([]voxelTriangle, 0, len(skin.faces))
 		for _, face := range skin.faces {
 			pieces, count := splitFace(face, splits)
 			refined = append(refined, pieces[:count]...)
 			if len(refined) > skin.limit {
-				return fmt.Errorf("refined voxel surface exceeds %d triangles", skin.limit)
+				return fmt.Errorf("refined voxel surface exceeds %d triangles: split fine detail into mated sub-assemblies or increase tolerance", skin.limit)
 			}
 		}
 		if len(refined) == len(skin.faces) {
@@ -46,6 +52,58 @@ func (skin *fittedSurface) refine(tolerance float64) error {
 		skin.faces = refined
 	}
 	return nil
+}
+
+// dropUnsafeSplits cancels any edge split whose projected vertex would create a
+// near-collinear or inverted child triangle in either incident face, preserving
+// watertight shared edges with zero hanging vertices.
+func (skin *fittedSurface) dropUnsafeSplits(splits map[surfaceEdge]int) {
+	for {
+		changed := false
+		for _, face := range skin.faces {
+			pieces, count := splitFace(face, splits)
+			if count == 1 {
+				continue
+			}
+			parentNormal := triangleNormal(skin.points, face.corners)
+			unsafe := false
+			for i := range count {
+				child := pieces[i].corners
+				if !wellFormedTriangle(skin.points, child) ||
+					triangleNormal(skin.points, child).Dot(parentNormal) <= 0 {
+					unsafe = true
+					break
+				}
+			}
+			if !unsafe {
+				continue
+			}
+			for i, a := range face.corners {
+				edge := edgeOf(a, face.corners[(i+1)%3])
+				if splits[edge] >= 0 {
+					splits[edge] = -1
+					changed = true
+				}
+			}
+		}
+		if !changed {
+			return
+		}
+	}
+}
+
+// wellFormedTriangle reports whether every corner of face stays strictly above
+// minRefineSinSq in scale-invariant sine squared.
+func wellFormedTriangle(points []maths.Vec, face [3]int) bool {
+	a, b, c := points[face[0]], points[face[1]], points[face[2]]
+	ab, bc, ca := b.Sub(a), c.Sub(b), a.Sub(c)
+	l0, l1, l2 := ab.Dot(ab), bc.Dot(bc), ca.Dot(ca)
+	maxProd := max(l0*l1, l1*l2, l2*l0)
+	if !(maxProd > 0) {
+		return false
+	}
+	area := ab.Cross(c.Sub(a))
+	return area.Dot(area) > minRefineSinSq*maxProd
 }
 
 // splitPoint finds a refined point for the edge when the field error exceeds tolerance.

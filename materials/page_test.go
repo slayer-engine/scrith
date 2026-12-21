@@ -108,10 +108,11 @@ func TestAPageWithOneThingWrongIsRefusedByIt(t *testing.T) {
 // TestEveryPageIsMadeUnderItsOwnName
 //
 //	tests: ByName
-//	behaviour: every page of the five books is made under its own name, no name is in two books, 16 in all
+//	behaviour: every page of the five books is made under its own name, no name is in two books, 23 in all
 //	added: 2026-11-14
 //
-// Six metals, one semiconductor, the yard's six and the x-ray smoke's two.
+// Six metals, eight alloys (nickel-aluminium bronze and the engine's seven),
+// one semiconductor, the yard's six and the x-ray smoke's two.
 func TestEveryPageIsMadeUnderItsOwnName(t *testing.T) {
 	seen := map[string]bool{}
 	for _, book := range []map[string]page{metals, alloys, semiconductors, yard, xrays} {
@@ -126,8 +127,8 @@ func TestEveryPageIsMadeUnderItsOwnName(t *testing.T) {
 			}
 		}
 	}
-	if len(seen) != 16 {
-		t.Errorf("%d materials by name, want 16 including nickel-aluminium bronze and copper", len(seen))
+	if len(seen) != 23 {
+		t.Errorf("%d materials by name, want 23 including the engine's seven alloys", len(seen))
 	}
 }
 

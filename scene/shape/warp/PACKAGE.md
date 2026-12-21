@@ -1,21 +1,33 @@
 # scene/shape/warp
 
-rg search terms: warp, Curve, Knot, Frame, Sweep, SweepSpec, OpenEnds,
-ClosedEnds, Solid, SurfaceSample, Feature, Union, Difference, Intersection,
-FromShape, SurfaceField, Hermite, double reflection, Lipschitz
+rg search terms: warp, Curve, Knot, Frame, Sweep, Tube, ProfileSweep,
+RoundedRect, CoonsShell, Groove, SlotArray, SmoothUnion, SmoothDifference,
+SmoothIntersection, MateFrame, Assembly, CheckEnvelope, ProbeSeat,
+SharpExteriorEdgeCriterion, SeamOverlapCriterion, EnvelopeCriterion,
+SeatOpennessCriterion, FrugalLODCriterion, Solid, SurfaceField, scrooge, assess
 
 **What it is.** Checked local-space parametric and implicit geometry on one
-representation, feeding both `scrith/scene/shape` tracing and
-`scrith/scene/voxel` contouring (`voxel.SurfaceField`).
+representation, feeding `scrith/scene/shape` tracing, `scrith/scene/voxel`
+contouring (`voxel.SurfaceField`), and `scrith/maths/strategies/scrooge`
+assembly level-of-detail (`Assembly`).
 
 **Where it sits.** Imported by geometry recipes and stage adapters in
-`manufactory` and `slayer`. Leans on `maths`, `scene/shape` and
-`scene/voxel`. Not to be confused with `scene/shape` (primitive shapes and
-interfaces).
+`manufactory` and `slayer`. Leans on `maths`, `maths/strategies/scrooge`,
+`scene/shape` and `scene/voxel`. Not to be confused with `scene/shape`
+(primitive shapes and interfaces).
 
 **Start reading at.** `warp.go` for `Solid`, `FromShape` and `SurfaceField`;
 `curve.go` for `Curve` and transported frames; `sweep.go` for `Sweep`;
-`csg.go` for hard booleans. For agent playbooks, see
+`tube.go` for analytic straight/tapered `Tube` (`shape.Hitter`);
+`profile_sweep.go` for `ProfileSweep` and `RoundedRect`.
+
+See `csg.go` and `smooth_csg.go` for hard and smooth booleans; `coons.go` for
+`CoonsShell`, `Groove` and `SlotArray`; `assembly.go` for `MateFrame`,
+`Assembly` (`scrooge.Node`), `CheckEnvelope` and `ProbeSeat`.
+
+See `audit.go` for `Assembly.Subject`, `Assembly.PartsIn`, `Assembly.Assess`,
+and shared `scrith/assess.Criterion` builders. For agent playbooks, see
+[sculpting prompts](../../../doc/sculpting-prompts.md),
 [creating new assets](../../../doc/warp-authoring.md) and
 [refining extant assets](../../../doc/warp-refining-assets.md).
 
@@ -91,15 +103,20 @@ Implementation thresholds labeled as picked (not physical measurements):
 
 ## Scope and backend support
 
-- **Tested in this slice (Slice 1):** Piecewise cubic Hermite curves, Wang
-  double-reflection frames, checked circular solid and hollow sweeps
-  (`OpenEnds` and `ClosedEnds`), hard booleans (`Union`, `Difference`,
-  `Intersection`), `ShapeSolid` wrapping, CPU sphere tracing (`shape.Shape` and
-  `shape.GeometricNormaler`), and `voxel.SurfaceField` contouring across grid
-  phases.
-- **Deferred to later slices:** Variable/superellipse/airfoil profiles,
-  declarative twist, raked trims, smooth booleans, Coons patches/shells/seams,
-  periodic solids, constrained routing (Manufactory), and native Metal
-  evaluation. `Sweep` intentionally does not implement `shape.Spanner` or
-  `shape.Hitter` so multi-crossing hollow geometry stays on conservative
-  tracing.
+- **Scope and backend support:**
+  - **Tested in Slices 1–2:** Piecewise cubic Hermite curves, Wang
+    double-reflection frames, checked circular solid and hollow sweeps
+    (`OpenEnds` and `ClosedEnds`, tight straight bounds, turn-back mouth
+    clearance), analytic straight/tapered `Tube` (`shape.Hitter`), variable
+    `RoundedRect` `ProfileSweep` (taper, twist, raked trims), and hard/smooth
+    booleans (`Union`, `Difference`, `Intersection`, `Smooth*`).
+  - **Tested in Slice 3 and Assemblies:** Checked bilinear `CoonsShell`
+    (`ShellCentered`, `ShellInward`, `ShellOutward`, Coons 1967 MAC-TR-41) with
+    UV-space `Groove` and `SlotArray` cuts, `MateFrame` and `Assembly`
+    implementing `scrooge.Node`, built-in `CheckEnvelope` and `ProbeSeat`
+    sculpting checks, CPU tracing, and `voxel.SurfaceField` contouring.
+  - **Deferred to later slices:** Periodic impeller solids, constrained
+    Manufactory route generation, and native Metal Warp evaluation. `Sweep`
+    intentionally stays off `shape.Hitter` so curved multi-crossing geometry
+    remains on conservative sphere tracing; straight/tapered `Tube` implements
+    `shape.Hitter` directly with exact analytic first-hit intersection.

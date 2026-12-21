@@ -23,6 +23,9 @@ const (
 	// surfaceTieTol breaks ties between nearly equidistant faces
 	// deterministically (outer > inner > start > end).
 	surfaceTieTol = 1e-12
+	// mouthPlaneTol allows floating-point rounding on an oblique or straight
+	// curve's exact endpoint plane without tripping mouth interference.
+	mouthPlaneTol = 1e-9
 )
 
 // Sweep construction refusals.
@@ -96,6 +99,7 @@ func (cyl trimCylinder) box() maths.Box {
 // 1-Lipschitz hard boolean of the centerline offset and localized end trims.
 type Sweep struct {
 	curve        *Curve
+	straight     bool
 	outerRadius  float64
 	innerRadius  float64
 	ends         EndStyle
@@ -144,10 +148,11 @@ func NewSweep(spec SweepSpec) (*Sweep, error) {
 
 	if ratio := spec.Curve.MaxCurvature() * spec.OuterRadius; ratio >=
 		maxCurvatureRatio {
-		return nil, fmt.Errorf("%w: kappa*R = %.4f reaches limit %.2f",
-			ErrCurvaturePinch, ratio, maxCurvatureRatio)
+		return nil, fmt.Errorf("%w: kappa*R = %.4f reaches limit %.2f (increase bend radius above %.4gm or reduce outer radius)",
+			ErrCurvaturePinch, ratio, maxCurvatureRatio, spec.OuterRadius/maxCurvatureRatio)
 	}
-	if err := checkSelfOverlap(spec.Curve, spec.OuterRadius); err != nil {
+	if err := checkSelfOverlap(spec.Curve, spec.OuterRadius,
+		arcJunction{}); err != nil {
 		return nil, err
 	}
 
@@ -171,8 +176,8 @@ func NewSweep(spec SweepSpec) (*Sweep, error) {
 		zMax:   trimReach,
 		radius: trimR,
 	}
-	if err := checkMouthClearance(spec.Curve, spec.OuterRadius, startTrim,
-		endTrim); err != nil {
+	if err := checkMouthClearance(spec.Curve, spec.OuterRadius, startFrame,
+		endFrame, startTrim, endTrim); err != nil {
 		return nil, err
 	}
 
@@ -219,15 +224,13 @@ func NewSweep(spec SweepSpec) (*Sweep, error) {
 		}
 	}
 
-	rawBox := spec.Curve.Bounds()
-	margin := maths.V(spec.OuterRadius, spec.OuterRadius, spec.OuterRadius)
-	bounds := maths.Box{
-		Min: rawBox.Min.Sub(margin),
-		Max: rawBox.Max.Add(margin),
-	}
+	straight := spec.Curve.isStraight()
+	bounds := sweepBounds(spec.Curve, startFrame, endFrame, spec.OuterRadius,
+		straight)
 
 	return &Sweep{
 		curve:        spec.Curve,
+		straight:     straight,
 		outerRadius:  spec.OuterRadius,
 		innerRadius:  spec.InnerRadius,
 		ends:         spec.Ends,
@@ -272,8 +275,16 @@ func (sweep *Sweep) Distance(point maths.Vec) float64 {
 	if !point.Finite() {
 		return math.Inf(1)
 	}
-	_, _, _, bestSq := sweep.curve.nearestRaw(point)
-	dCurve := math.Sqrt(bestSq)
+	var dCurve float64
+	if sweep.straight {
+		rel := point.Sub(sweep.startFrame.Origin)
+		axis := sweep.startFrame.Axes.Z
+		proj := math.Min(math.Max(rel.Dot(axis), 0), sweep.curve.totalLength)
+		dCurve = rel.Sub(axis.Scale(proj)).Len()
+	} else {
+		_, _, _, bestSq := sweep.curve.nearestRaw(point)
+		dCurve = math.Sqrt(bestSq)
+	}
 	return sweep.combineDistance(point, dCurve)
 }
 
@@ -439,9 +450,24 @@ func (sweep *Sweep) endSample(point maths.Vec, frame Frame,
 	}
 }
 
+// arcJunction names the one place where a curve may meet itself, such as the
+// cutwater of a volute. A span ending within startArc of the curve start may
+// come close to a span beginning at or beyond endFrom. The zero value allows
+// nothing, because no span ends at arc length zero or earlier.
+type arcJunction struct {
+	startArc float64
+	endFrom  float64
+}
+
+// allows reports whether the span pair (early, late) is the junction.
+func (junction arcJunction) allows(early, late *bezierSub) bool {
+	return early.s1 <= junction.startArc && late.s0 >= junction.endFrom
+}
+
 // checkSelfOverlap rejects curves whose non-adjacent spans pass within
-// 2 * outerRadius of each other.
-func checkSelfOverlap(curve *Curve, outerRadius float64) error {
+// 2 * outerRadius of each other, except span pairs that junction allows.
+func checkSelfOverlap(curve *Curve, outerRadius float64,
+	junction arcJunction) error {
 	minSep := 2 * outerRadius
 	minSepSq := minSep * minSep
 	// Adjacent arc length within which curvature reach already prevents fold.
@@ -462,7 +488,7 @@ func checkSelfOverlap(curve *Curve, outerRadius float64) error {
 	for i := 0; i < len(all); i++ {
 		for j := i + 1; j < len(all); j++ {
 			arcGap := all[j].sub.s0 - all[i].sub.s1
-			if arcGap < localArc {
+			if arcGap < localArc || junction.allows(all[i].sub, all[j].sub) {
 				continue
 			}
 			if boxGapSq(all[i].sub.box, all[j].sub.box) >= minSepSq {
@@ -498,34 +524,111 @@ func subSpansCloserThan(segA *hermiteSeg, subA *bezierSub,
 	return false
 }
 
+// sweepBounds computes the tight exact AABB of a straight flat-trimmed sweep
+// (e_k = R * sqrt(1 - u_k^2) with zero axial overhang) or the conservative
+// convex-hull-plus-R box of a curved sweep.
+func sweepBounds(curve *Curve, startFrame, endFrame Frame, outerRadius float64,
+	straight bool) maths.Box {
+	if straight {
+		return cylinderBounds(startFrame.Origin, endFrame.Origin,
+			startFrame.Axes.Z, outerRadius)
+	}
+	rawBox := curve.Bounds()
+	margin := maths.V(outerRadius, outerRadius, outerRadius)
+	return maths.Box{
+		Min: rawBox.Min.Sub(margin),
+		Max: rawBox.Max.Add(margin),
+	}
+}
+
+// cylinderBounds returns the exact tight axis-aligned box of a right circular
+// cylinder with flat end disks at a and b orthogonal to unit axis.
+func cylinderBounds(a, b, axis maths.Vec, radius float64) maths.Box {
+	ext := maths.V(
+		radius*math.Sqrt(math.Max(0, 1-axis.X*axis.X)),
+		radius*math.Sqrt(math.Max(0, 1-axis.Y*axis.Y)),
+		radius*math.Sqrt(math.Max(0, 1-axis.Z*axis.Z)),
+	)
+	minPt := maths.V(math.Min(a.X, b.X), math.Min(a.Y, b.Y), math.Min(a.Z, b.Z))
+	maxPt := maths.V(math.Max(a.X, b.X), math.Max(a.Y, b.Y), math.Max(a.Z, b.Z))
+	return maths.Box{
+		Min: minPt.Sub(ext),
+		Max: maxPt.Add(ext),
+	}
+}
+
 // checkMouthClearance verifies that neither localized mouth-trim cylinder
-// intrudes on an interior part of the curve that doubled back to a mouth.
+// intrudes on an interior part of the curve that turned back toward a mouth.
+// While a curve with kappa*R < 1 departs a mouth monotonically (T(s).T(0) > 0
+// and localZ >= 0), its swept ball intersects the mouth plane strictly inside
+// the mouth disk (2*R*x <= 2*R_bend*x = x^2 + z^2 for 0 <= theta <= pi/2), so
+// only turn-backs can produce genuine mouth interference.
 func checkMouthClearance(curve *Curve, outerRadius float64,
-	startTrim, endTrim trimCylinder) error {
+	startFrame, endFrame Frame, startTrim, endTrim trimCylinder) error {
 	startBox := startTrim.box()
 	endBox := endTrim.box()
-	guardArc := outerRadius
-	total := curve.Length()
+	rSq := outerRadius * outerRadius
 
+	turnedStart := false
 	for i := range curve.segments {
 		seg := &curve.segments[i]
 		for k := range seg.subs {
 			sub := &seg.subs[k]
-			if sub.s0 > guardArc && boxGapSq(sub.box, startBox) <
-				outerRadius*outerRadius {
-				if subHitsTrim(seg, sub, startTrim, outerRadius) {
-					return fmt.Errorf("%w at start mouth", ErrMouthInterference)
-				}
+			if !turnedStart && subTurnsTowardStart(seg, sub, startFrame) {
+				turnedStart = true
 			}
-			if sub.s1 < total-guardArc && boxGapSq(sub.box, endBox) <
-				outerRadius*outerRadius {
-				if subHitsTrim(seg, sub, endTrim, outerRadius) {
-					return fmt.Errorf("%w at end mouth", ErrMouthInterference)
-				}
+			if turnedStart && boxGapSq(sub.box, startBox) < rSq &&
+				subHitsTrim(seg, sub, startTrim, outerRadius) {
+				return fmt.Errorf("%w at start mouth (s=%.4gm): curve turns back into start trim zone; shorten bend or split sweep",
+					ErrMouthInterference, sub.s0)
+			}
+		}
+	}
+
+	turnedEnd := false
+	for i := len(curve.segments) - 1; i >= 0; i-- {
+		seg := &curve.segments[i]
+		for k := len(seg.subs) - 1; k >= 0; k-- {
+			sub := &seg.subs[k]
+			if !turnedEnd && subTurnsTowardEnd(seg, sub, endFrame) {
+				turnedEnd = true
+			}
+			if turnedEnd && boxGapSq(sub.box, endBox) < rSq &&
+				subHitsTrim(seg, sub, endTrim, outerRadius) {
+				return fmt.Errorf("%w at end mouth (s=%.4gm): curve turns back into end trim zone; shorten bend or split sweep",
+					ErrMouthInterference, sub.s1)
 			}
 		}
 	}
 	return nil
+}
+
+// subTurnsTowardStart reports whether any sample on sub reverses against the
+// start tangent or crosses behind the start mouth plane.
+func subTurnsTowardStart(seg *hermiteSeg, sub *bezierSub, start Frame) bool {
+	for s := range overlapSamplesPerSub {
+		u := sub.u0 + (sub.u1-sub.u0)*float64(s)/
+			float64(overlapSamplesPerSub-1)
+		if seg.deriv(u).Dot(start.Axes.Z) <= 0 ||
+			seg.eval(u).Sub(start.Origin).Dot(start.Axes.Z) < -mouthPlaneTol {
+			return true
+		}
+	}
+	return false
+}
+
+// subTurnsTowardEnd reports whether any sample on sub reverses against the end
+// tangent or crosses past the end mouth plane.
+func subTurnsTowardEnd(seg *hermiteSeg, sub *bezierSub, end Frame) bool {
+	for s := range overlapSamplesPerSub {
+		u := sub.u0 + (sub.u1-sub.u0)*float64(s)/
+			float64(overlapSamplesPerSub-1)
+		if seg.deriv(u).Dot(end.Axes.Z) <= 0 ||
+			seg.eval(u).Sub(end.Origin).Dot(end.Axes.Z) > mouthPlaneTol {
+			return true
+		}
+	}
+	return false
 }
 
 // subHitsTrim tests whether any sample on sub comes within outerRadius of

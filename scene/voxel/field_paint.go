@@ -14,7 +14,7 @@ func (skin *fittedSurface) dividePaint() error {
 	for _, face := range skin.faces {
 		divided = skin.paintFace(divided, face, paints, cuts)
 		if len(divided) > skin.limit {
-			return fmt.Errorf("painted voxel surface exceeds %d triangles", skin.limit)
+			return fmt.Errorf("painted voxel surface exceeds %d triangles: split fine detail into mated sub-assemblies or coarsen pitch", skin.limit)
 		}
 	}
 	skin.faces = divided

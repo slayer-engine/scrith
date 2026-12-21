@@ -2,6 +2,63 @@
 
 All notable changes to `github.com/slayer-engine/scrith` are recorded here.
 
+## Unreleased
+
+- **Engine alloy materials and mechanical/organic Warp primitives.** Added 7
+  engineering alloys, `Volute`/`Impeller` turbomachinery shapes, `PistonBlock`,
+  `NewRadialBlock`, and `RotaryBlock`, plus `doc/warp-mechanical-and-organic.md`
+  and real Slayer-rendered 288 GTO imagery in `README.md`.
+- **Generalized assessment checks (`assess`).** Added `assess/parametric.go`,
+  `assess/aircraft.go` (`EvalAircraftMating` plus `pitot-length-cap`,
+  `fin-tip-box-clear`, and `canopy-protrusion-ratio`), and `assess/health.go`
+  (`EvalAssemblyHealth` deterministic termination/budget invariants replacing
+  brittle wall-clock test timeouts).
+- **Test documentation schema and JSONL extractor (`doc`, `cmd/testschema`).**
+  Added `doc/test-schema.md` (v1), `doc/test-schema-adoption.md`, the
+  `ft:no-antitest=<reason>` exemption field, and the zero-dependency stdlib
+  `cmd/testschema` validator/JSONL extractor.
+
+## scrith v0.2.3 12 dec 2026
+
+Warp Slices 2 and 3, Scrooge-native mated assemblies, voxel refinement and
+crease fixes, and compile-checked agent sculpting prompts.
+
+- **Voxel refinement safety and crease preservation (`scene/voxel`).** Fixed
+  the edge-refinement degenerate-triangle crash (`refine.go` now cancels unsafe
+  projected splits cleanly across shared edges without breaking watertightness),
+  added optional `FieldFinish.CreaseAngle` to preserve sharp ridges under normal
+  smoothing, and updated triangle-budget errors to point callers toward mated
+  sub-assemblies.
+- **Warp sweep fixes and analytic straight tubes (`scene/shape/warp`).** Fixed
+  false `ErrMouthInterference` refusals on short oblique sweeps and smooth bends
+  via monotonic departure checks, tightened straight `Sweep.Bounds()` to exact
+  zero-bloat cylinder bounds with an O(1) straight distance fast path, and added
+  `Tube` (`NewTube`) implementing both `Solid` and analytic `shape.Hitter` for
+  straight and tapered rods, spokes, barrels, and lamp rings.
+- **Warp Slices 2 and 3 (`scene/shape/warp`).** Added `ProfileSweep` with
+  tapered `RoundedRect` sections, declarative twist, raked end trims and proven
+  Lipschitz scaling, plus proven 1-Lipschitz quadratic `SmoothUnion`,
+  `SmoothDifference` and `SmoothIntersection` with blended normals.
+- **Coons shells and surface grooves (`scene/shape/warp`).** Added checked
+  bilinear `CoonsShell` (`ShellCentered`, `ShellInward`, `ShellOutward`, Coons
+  1967 MAC-TR-41) with corner/fold/thickness validation and UV-space `Groove`
+  and `SlotArray` cuts for crisp shutlines, cooling gills, and louvers.
+- **Mated assemblies, Scrooge LOD, and code-aligned prompts (`scene/shape/warp`,
+  `doc/sculpting-prompts.md`).** Added `MateFrame`, hierarchical `Assembly`
+  implementing `scrooge.Node` (verified against `scrooge.Frugal`), built-in
+  `CheckEnvelope` and `ProbeSeat` verification helpers, and compile-checked
+  agent sculpting prompt templates in `doc/sculpting-prompts.md`.
+- **Shared non-fatal spatial assessment framework (`assess`, `printcheck`,
+  `scene/shape/warp`).** Added `scrith/assess` (`Severity`, `Region`,
+  `Measurement`, `Finding`, `PartRef`, `Subject`, `Criterion`, `Report`,
+  `Progress`, `Suite` + generated mocks) as the unified reporting and recursive
+  refinement contract across Scrith, Manufactory, Rigs, and Slayer.
+- **Spatial linting criteria and printcheck bridge (`printcheck`,
+  `scene/shape/warp`).** Bridged `printcheck.Report.AssessFindings()` and added
+  `Assembly.PartsIn`, `Assembly.Subject`, `Assembly.Assess`,
+  `SharpExteriorEdgeCriterion`, `SeamOverlapCriterion`, `EnvelopeCriterion`,
+  `SeatOpennessCriterion`, and `FrugalLODCriterion`.
+
 ## scrith v0.2.2 11 dec 2026
 
 3D printing, scan exchange and mesh repair geometry foundation for `assets/oakland`.

@@ -3,6 +3,7 @@ package printcheck
 import (
 	"slices"
 
+	"github.com/slayer-engine/scrith/assess"
 	"github.com/slayer-engine/scrith/maths"
 )
 
@@ -111,8 +112,43 @@ func (r Report) HasWarnings() bool {
 	return false
 }
 
+// AssessSeverity converts a printcheck Severity to the shared assess.Severity.
+func (s Severity) AssessSeverity() assess.Severity {
+	switch s {
+	case SeverityViolation:
+		return assess.SeverityViolation
+	case SeverityWarning:
+		return assess.SeverityWarning
+	default:
+		return assess.SeverityOK
+	}
+}
+
 // Findings returns a defensive copy of all findings in deterministic order.
 func (r Report) Findings() []Finding { return slices.Clone(r.findings) }
+
+// AssessFindings converts every manufacturing finding into the shared
+// scrith/assess.Finding format so print verification participates in unified
+// multi-family assessment reports.
+func (r Report) AssessFindings() []assess.Finding {
+	out := make([]assess.Finding, len(r.findings))
+	for i, f := range r.findings {
+		out[i] = assess.Finding{
+			Code:     "printcheck." + f.Code,
+			Severity: f.Severity.AssessSeverity(),
+			PartPath: f.PartID,
+			Region:   assess.PointRegion(f.LocationMM, 1),
+			Measurement: assess.Measurement{
+				Quantity: f.Code,
+				Unit:     "mm",
+				Measured: f.MeasuredMM,
+				Limit:    f.LimitMM,
+			},
+			Message: f.Message,
+		}
+	}
+	return out
+}
 
 // Shells returns a defensive copy of all shell summaries.
 func (r Report) Shells() []ShellSummary { return slices.Clone(r.shells) }

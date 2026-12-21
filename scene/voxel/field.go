@@ -22,9 +22,11 @@ func (g *Grid) FieldSurface(field SurfaceField, tolerance float64) ([]PaintedSur
 
 // FieldFinish sets surface refinement and optional shading or position
 // smoothing. Tolerance is expressed in the same local units as the field.
+// CreaseAngle, when positive (radians in (0, pi]), preserves crisp edges by
+// restricting normal smoothing to neighbour normals within CreaseAngle.
 type FieldFinish struct {
-	Tolerance, Smoothing float64
-	Smooth               func(SmoothingVertex) maths.Vec
+	Tolerance, Smoothing, CreaseAngle float64
+	Smooth                            func(SmoothingVertex) maths.Vec
 }
 
 // prepareFieldSurface validates inputs, contours the field, refines edges, and
@@ -32,10 +34,15 @@ type FieldFinish struct {
 func (g *Grid) prepareFieldSurface(field SurfaceField, finish FieldFinish) (*fittedSurface, error) {
 	tolerance := finish.Tolerance
 	if field == nil || !(tolerance >= 0) || math.IsInf(tolerance, 0) ||
-		!(finish.Smoothing >= 0 && finish.Smoothing <= 1) {
-		return nil, fmt.Errorf("voxel field needs a sampler, finite nonnegative tolerance and smoothing from zero to one")
+		!(finish.Smoothing >= 0 && finish.Smoothing <= 1) ||
+		!(finish.CreaseAngle >= 0 && finish.CreaseAngle <= math.Pi) {
+		return nil, fmt.Errorf("voxel field needs a sampler, finite nonnegative tolerance, smoothing from zero to one, and crease angle in [0, pi]")
 	}
 	skin := newFieldSurface(g, field, finish.Smoothing)
+	if finish.CreaseAngle > 0 {
+		skin.creaseCos = math.Cos(finish.CreaseAngle)
+		skin.useCrease = true
+	}
 	if err := skin.contourGrid(); err != nil {
 		return nil, err
 	}

@@ -370,8 +370,9 @@ func TestNewSweepRefusesInvalidTopologyAndOverlap(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Reversed loop intrudes on the end mouth trim instead.
+	// Reversed loop intrudes on the end mouth trim while starting far away.
 	endIntrude, err := NewCurve([]Knot{
+		{Point: maths.V(-1.2, 0, -0.52), Tangent: maths.V(2, 0, 0)},
 		{Point: maths.V(0.0, 0, -0.52), Tangent: maths.V(2, 0, 0)},
 		{Point: maths.V(1.0, 0, -0.75), Tangent: maths.V(2, 0, 0)},
 		{Point: maths.V(2.0, 0, 0), Tangent: maths.V(0, 0, 2)},
@@ -493,5 +494,59 @@ func TestSweepSurfaceHandlesCenterlineAndNonFinitePoints(t *testing.T) {
 	if !center.HasUV || !center.Normal.Near(mid.Axes.X, 1e-12) {
 		t.Fatalf("centerline Surface = %+v, want normal %v",
 			center, mid.Axes.X)
+	}
+}
+
+// TestShortObliqueSweepAndTightBoundsAvoidFalseRefusal
+//
+//	tests: NewSweep, Sweep.Bounds
+//	behaviour: short oblique sweeps and straight wheel barrels build without false mouth refusal or axial bloat
+//	added: 2026-12-12
+func TestShortObliqueSweepAndTightBoundsAvoidFalseRefusal(t *testing.T) {
+	// Reproduces a short oblique tail-lamp core (70 mm long, 25 mm radius).
+	axis := maths.V(0.29, 0, 1).Unit()
+	start := axis.Scale(-0.028)
+	end := axis.Scale(0.042)
+	delta := end.Sub(start)
+	oblique, err := NewCurve([]Knot{
+		{Point: start, Tangent: delta},
+		{Point: end, Tangent: delta},
+	}, maths.Up)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lampCore, err := NewSweep(SweepSpec{
+		Curve:       oblique,
+		OuterRadius: 0.025,
+		Ends:        ClosedEnds,
+	})
+	if err != nil {
+		t.Fatalf("short oblique sweep falsely refused: %v", err)
+	}
+	if lampCore.Distance(maths.V(0, 0, 0)) >= 0 {
+		t.Fatal("center of short oblique sweep should be inside")
+	}
+
+	// Reproduces a turned wheel barrel along X: flat ends have zero axial bloat.
+	barrelCurve, err := NewCurve([]Knot{
+		{Point: maths.V(-0.10, 0, 0), Tangent: maths.V(0.20, 0, 0)},
+		{Point: maths.V(0.10, 0, 0), Tangent: maths.V(0.20, 0, 0)},
+	}, maths.Up)
+	if err != nil {
+		t.Fatal(err)
+	}
+	barrel, err := NewSweep(SweepSpec{
+		Curve:       barrelCurve,
+		OuterRadius: 0.20,
+		InnerRadius: 0.17,
+		Ends:        OpenEnds,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	box := barrel.Bounds()
+	if math.Abs(box.Min.X-(-0.10)) > 1e-12 || math.Abs(box.Max.X-0.10) > 1e-12 {
+		t.Fatalf("straight wheel barrel bounds bloated axially: X in [%g, %g], want [-0.1, 0.1]",
+			box.Min.X, box.Max.X)
 	}
 }

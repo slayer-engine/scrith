@@ -3,3 +3,4 @@ mocks . :: go tool mockgen -write_package_comment=false -destination observabili
 mocks . :: go tool mockgen -write_package_comment=false -destination elements/earth/titan/mocks/sphere.go -package mocks github.com/slayer-engine/scrith/elements/earth/titan Sphere
 mocks . :: go tool mockgen -write_package_comment=false -source elements/air/air.go -mock_names=air=MockAir -destination elements/air/mocks/air.go -package mocks
 mocks . :: go tool mockgen -write_package_comment=false -destination scene/shape/warp/mocks/solid.go -package mocks github.com/slayer-engine/scrith/scene/shape/warp Solid
+mocks . :: go tool mockgen -write_package_comment=false -destination assess/mocks/assess.go -package mocks github.com/slayer-engine/scrith/assess Subject,Criterion

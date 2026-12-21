@@ -18,3 +18,9 @@ medium in a world.
 
 **Start reading at.** `medium.go` for the `Medium` interface; `layer.go`;
 `cloud.go` and `clouds.go`; `choices.yaml` for picked numbers.
+
+**Moving plumes.** `Afterburner` with a `Speed` moves as gas does: standing
+cells that breathe and slide, puffs carried downstream at half of `Speed`, and
+a far end that sways. Its numbers are the constants in `afterburner.go`, each
+marked picked. It says its `Finest` detail so a renderer that samples it to a
+grid refines the grid. With `Speed` nought it is the old plume, value for value.

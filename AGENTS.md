@@ -11,6 +11,9 @@ repositories.
 - [PACKAGES.md](PACKAGES.md): every package's responsibility and starting
   file.
 - [CONTRIBUTING.md](CONTRIBUTING.md): provenance, testing and review rules.
+- [doc/sculpting-prompts.md](doc/sculpting-prompts.md): compile-checked,
+  assembly-first sculpting prompt templates aligned with `scene/shape/warp`
+  and Scrooge LOD.
 - [doc/warp-authoring.md](doc/warp-authoring.md): creating new assets with
   `scene/shape/warp`.
 - [doc/warp-refining-assets.md](doc/warp-refining-assets.md): adding detail

@@ -5,6 +5,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/slayer-engine/scrith/assess"
 	"github.com/slayer-engine/scrith/maths"
 	"github.com/slayer-engine/scrith/mesh"
 )
@@ -502,5 +503,64 @@ func TestSmallThickPowderPartHasNoOverhangThinWallOrEnvelopeIssues(t *testing.T)
 	}
 	if !rep.OK() {
 		t.Fatalf("thick powder-bed block reported issues: %+v", rep.Findings())
+	}
+}
+
+// TestReportAssessFindingsConvertsViolationsAndWarnings
+//
+//	tests: Report.AssessFindings, Severity.AssessSeverity
+//	behaviour: manufacturing violations and warnings map to shared assess.Finding values with printcheck codes
+//	added: 2026-12-12
+func TestReportAssessFindingsConvertsViolationsAndWarnings(t *testing.T) {
+	pts, tris := boxRaw(maths.V(0, 0, 5), maths.V(400, 20, 0.5), false)
+	fPts, fTris := boxRaw(maths.V(0, 0, 0), maths.V(5, 5, 1), false)
+	pts = append(pts, fPts...)
+	for _, tr := range fTris {
+		tris = append(tris, [3]uint32{tr[0] + 8, tr[1] + 8, tr[2] + 8})
+	}
+	raw, _ := mesh.NewRawSurface(pts, tris, mesh.RawSurfaceOptions{})
+	rep, err := CheckRaw(raw, Options{PartID: "airframe-unsplit", Profile: FDM04PLA()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := rep.AssessFindings()
+	if len(got) != len(rep.Findings()) || len(got) == 0 {
+		t.Fatalf("AssessFindings len = %d, want %d", len(got), len(rep.Findings()))
+	}
+	var sawViolation, sawWarning bool
+	for _, f := range got {
+		if f.PartPath != "airframe-unsplit" {
+			t.Fatalf("PartPath = %q, want airframe-unsplit", f.PartPath)
+		}
+		if f.Severity == assess.SeverityViolation {
+			sawViolation = true
+		}
+		if f.Severity == assess.SeverityWarning {
+			sawWarning = true
+		}
+	}
+	if !sawViolation || !sawWarning {
+		t.Fatalf("expected both violation and warning in %+v", got)
+	}
+}
+
+// TestCleanReportAssessFindingsIsEmptyAndOKMapsToOK
+//
+//	tests: Report.AssessFindings, Severity.AssessSeverity
+//	behaviour: a clean printcheck report yields zero assess findings and SeverityOK maps to assess.SeverityOK
+//	anti-test of: TestReportAssessFindingsConvertsViolationsAndWarnings
+//	added: 2026-12-12
+func TestCleanReportAssessFindingsIsEmptyAndOKMapsToOK(t *testing.T) {
+	if SeverityOK.AssessSeverity() != assess.SeverityOK {
+		t.Fatalf("SeverityOK.AssessSeverity() = %v, want SeverityOK", SeverityOK.AssessSeverity())
+	}
+	pts, tris := boxRaw(maths.V(0, 0, 5), maths.V(20, 20, 20), false)
+	raw, _ := mesh.NewRawSurface(pts, tris, mesh.RawSurfaceOptions{})
+	rep, err := CheckRaw(raw, Options{PartID: "block", Profile: SLSPA12Std()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := rep.AssessFindings(); len(got) != 0 {
+		t.Fatalf("expected zero assess findings for clean report, got %+v", got)
 	}
 }

@@ -22,15 +22,17 @@ type voxelTriangle struct {
 }
 
 type fittedSurface struct {
-	grid     *Grid
-	amount   float64
-	edges    map[latticeEdge]int
-	coverage map[latticePoint]float64
-	points   []maths.Vec
-	floor    []bool
-	faces    []voxelTriangle
-	field    SurfaceField
-	failure  error
+	grid      *Grid
+	amount    float64
+	edges     map[latticeEdge]int
+	coverage  map[latticePoint]float64
+	points    []maths.Vec
+	floor     []bool
+	faces     []voxelTriangle
+	field     SurfaceField
+	failure   error
+	creaseCos float64
+	useCrease bool
 	// limit is the most triangles the surface may hold.
 	limit int
 }
@@ -139,7 +141,7 @@ func (skin *fittedSurface) cube(x, y, z int) error {
 	}
 	// A cube makes at most twelve triangles, so this stops at the limit.
 	if len(skin.faces) > skin.limit-mostCubeFaces {
-		return fmt.Errorf("fitted voxel surface exceeds %d triangles", skin.limit)
+		return fmt.Errorf("fitted voxel surface exceeds %d triangles: split fine detail into mated sub-assemblies or coarsen pitch", skin.limit)
 	}
 	for _, tetra := range voxelTetrahedra {
 		skin.contour(tetra, points, paint)
@@ -323,16 +325,57 @@ func (skin *fittedSurface) normals(count []int) []maths.Vec {
 	// change in a triangle's tilt cannot produce a dark band on a curve.
 	sums := make([]maths.Vec, len(normals))
 	fraction := 0.65 * skin.amount
+	if !skin.useCrease {
+		for range 4 {
+			skin.neighbours(sums, normals)
+			for i, normal := range normals {
+				filtered := normal.Scale(1 - fraction).Add(sums[i].Scale(fraction / float64(count[i])))
+				if filtered != (maths.Vec{}) {
+					normals[i] = filtered.Unit()
+				}
+			}
+		}
+		return normals
+	}
+	weights := make([]int, len(normals))
 	for range 4 {
-		skin.neighbours(sums, normals)
+		skin.creaseNeighbours(sums, weights, normals)
 		for i, normal := range normals {
-			filtered := normal.Scale(1 - fraction).Add(sums[i].Scale(fraction / float64(count[i])))
+			if weights[i] == 0 {
+				continue
+			}
+			filtered := normal.Scale(1 - fraction).Add(sums[i].Scale(fraction / float64(weights[i])))
 			if filtered != (maths.Vec{}) {
 				normals[i] = filtered.Unit()
 			}
 		}
 	}
 	return normals
+}
+
+// creaseNeighbours accumulates incident neighbour normals whose alignment with
+// the vertex normal meets skin.creaseCos, preserving crisp geometric creases.
+func (skin *fittedSurface) creaseNeighbours(sums []maths.Vec, weights []int, values []maths.Vec) {
+	clear(sums)
+	clear(weights)
+	for _, face := range skin.faces {
+		a, b, c := face.corners[0], face.corners[1], face.corners[2]
+		skin.addCreasePair(sums, weights, values, a, b)
+		skin.addCreasePair(sums, weights, values, a, c)
+		skin.addCreasePair(sums, weights, values, b, c)
+	}
+}
+
+// addCreasePair symmetrically accumulates two adjacent vertex normals when
+// their mutual angle stays within the configured crease threshold.
+func (skin *fittedSurface) addCreasePair(sums []maths.Vec, weights []int, values []maths.Vec, i, j int) {
+	if values[i].Dot(values[j]) < skin.creaseCos {
+		return
+	}
+	sums[i] = sums[i].Add(values[j])
+	weights[i]++
+	sums[j] = sums[j].Add(values[i])
+	weights[j]++
 }
 
 // painted converts the fitted triangles into surface meshes grouped by paint.

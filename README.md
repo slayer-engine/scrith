@@ -20,9 +20,17 @@ authoring, tracing and development live in
 in [ninjafilm](https://github.com/slayer-engine/ninjafilm); and the macOS
 editor lives in [Ferruccio](https://github.com/slayer-engine/ferruccio).
 
-**[Package map](PACKAGES.md)** · **[Changelog](CHANGELOG.md)** · **[Contributing](CONTRIBUTING.md)** · **[Agent guide](AGENTS.md)** · **[Warp authoring](doc/warp-authoring.md)** · **[Slayer engine](https://github.com/slayer-engine/slayer)**
+**[Package map](PACKAGES.md)** · **[Changelog](CHANGELOG.md)** · **[Contributing](CONTRIBUTING.md)** · **[Agent guide](AGENTS.md)** · **[Sculpting prompts](doc/sculpting-prompts.md)** · **[Warp authoring](doc/warp-authoring.md)** · **[Slayer engine](https://github.com/slayer-engine/slayer)**
 
 ## Checked geometry with Warp
+
+![Ferrari 288 GTO front-quarter assembly study: sculpted hood vents, deep NACA side ducts, five-spoke star wheels, and crisp clearcoat reflections rendered via ordinary slayer draw.](doc/media/288gto-front-quarter.png)
+
+![Ferrari 288 GTO rear-quarter detail: flying buttresses, louvered engine deck, triple rear fender cooling gills, hollow tail-lamp sockets, and quad exhaust tips.](doc/media/288gto-rear-quarter-detail.png)
+
+_288 GTO mated Warp assembly study (authored in Manufactory YAML with
+[studio scene](doc/media/assets/288gto-studio.yaml) and rendered directly with
+ordinary `slayer draw`)._
 
 ![Hollow S-bend titanium ventilation duct with a boolean side inspection port and gold mounting collars resting on a dark satin studio floor.](doc/media/warp-duct.jpg)
 
@@ -30,6 +38,8 @@ _Slice 1 hollow S-bend `warp.Sweep` duct with `OpenEnds`, a `warp.Difference`
 side inspection port and `Curve.AtLength`-placed gold collars, ray-traced
 directly through `slayer/trace` on `scene/shape/warp`._
 
+[Sculpting prompts](doc/sculpting-prompts.md) ·
+[Mechanical & organic Warp](doc/warp-mechanical-and-organic.md) ·
 [Create new assets with Warp](doc/warp-authoring.md) ·
 [Refine extant assets with Warp](doc/warp-refining-assets.md) ·
 [Package reference](scene/shape/warp/PACKAGE.md)
@@ -38,7 +48,7 @@ directly through `slayer/trace` on `scene/shape/warp`._
 
 | Area | Packages | Summary |
 |---|---|---|
-| Geometry and arithmetic | `maths`, `maths/hexes`, `maths/noise`, `maths/strategies`, `mesh`, `printcheck`, `repair`, `scene/shape`, `scene/shape/warp`, `scene/voxel` | Right-handed Y-up vectors, rays, boxes, meshes, manufacturing checks, opt-in scan repair, checked sweeps and voxel grids. |
+| Geometry and arithmetic | `assess`, `maths`, `maths/hexes`, `maths/noise`, `maths/strategies`, `mesh`, `printcheck`, `repair`, `scene/shape`, `scene/shape/warp`, `scene/voxel` | Shared spatial assessment, right-handed Y-up vectors, rays, boxes, meshes, manufacturing checks, opt-in scan repair, checked sweeps and voxel grids. |
 | Materials and light | `materials`, `radiance`, `spectrum`, `observer`, `scatter/mie`, `scatter/rayleigh` | Measured refractive indices, Planck emission, spectral-to-linear-RGB conversion and scattering laws. |
 | Scene primitives | `scene/thing`, `scene/medium`, `scene/gas`, `scene/sky`, `scene/texture`, `scene/storage`, `scene/footprint` | Local geometry placed with materials, participating media, distant skies and 3D procedural textures. |
 | Physical elements | `elements/air/...`, `elements/earth/...`, `elements/fire/...`, `elements/water/...` | Atmospheric scattering, terrain and weather, firelight and plumes, and physical ocean rendering. |

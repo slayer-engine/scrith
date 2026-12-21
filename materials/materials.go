@@ -26,6 +26,9 @@ var weights = map[string]float64{
 	"Ga": 69.723, "As": 74.921595,
 	// CIAAW copper.htm and manganese.htm, read 2026-11-17.
 	"Cu": 63.546, "Mn": 54.938043,
+	// CIAAW standard atomic weights (abridged/standard), read 2026-12-19:
+	// https://www.ciaaw.org/atomic-weights.htm.
+	"Cr": 51.9961, "Mo": 95.95, "Zn": 65.38, "Nb": 92.90637,
 }
 
 // within is how far from one a set of shares may sum, for the rounding

@@ -1,0 +1,77 @@
+# sources.yaml: every number the frame package takes from outside, by name.
+#
+# The code holds each of these as a named constant in ground.go and says
+# so beside it; this file says where each came from. It is written in
+# the form of elements/water/arid/oceantex/sources.yaml.
+#
+# Fields:
+#   value            the number
+#   unit             what it measures
+#   from             the publication the number belongs to
+#   url              the page it was read on
+#   fetched          the day it was read
+#   read             fetch  = I fetched that url and read the number there
+#                    search = I read it in a web-search excerpt of that url
+#                    none   = it was not read from a page; the note says how
+#                             it came
+#   kind             sourced    = from the publication named
+#                    definition = exact by definition or convention
+#                    glue       = authored model choice, including imports
+#   note             anything a checker should know
+#
+# Nothing here was fetched. The numbers were given in the brief of
+# 2026-12-15 for this package, from Moritz, "Geodetic Reference System
+# 1980", Journal of Geodesy 74, 2000, pages 128 to 133, and the paper
+# itself was not read; the day, the page and the quotation are left to
+# whoever reads it. Earth's mean radius is the same R1 that
+# elements/air/earth.yaml writes, as 6371008.7714 metres.
+
+earth.rate:
+  value: 7292115e-11
+  unit: "rad/s"
+  from: "Moritz 2000, Geodetic Reference System 1980, Journal of Geodesy 74, 128-133"
+  url: "none"
+  fetched: "none"
+  read: "none"
+  kind: "definition"
+  note: "defined by the reference system: angular velocity of the Earth, omega, one of the four defining constants of the system; used in the package as earthRate"
+
+earth.gm:
+  value: 3986005e8
+  unit: "m^3/s^2"
+  from: "Moritz 2000, Geodetic Reference System 1980, Journal of Geodesy 74, 128-133"
+  url: "none"
+  fetched: "none"
+  read: "none"
+  kind: "definition"
+  note: "defined by the reference system: geocentric gravitational constant with the atmosphere included, GM, a defining constant of the system; used in the package as earthGM"
+
+earth.equatorial:
+  value: 6378137
+  unit: "m"
+  from: "Moritz 2000, Geodetic Reference System 1980, Journal of Geodesy 74, 128-133"
+  url: "none"
+  fetched: "none"
+  read: "none"
+  kind: "definition"
+  note: "defined by the reference system: equatorial radius a, a defining constant of the system. The package does not write it: Equatorial works it back from the mean radius and flattening, and a test holds the result to a millimetre of this"
+
+earth.flattening.inverse:
+  value: 298.257222101
+  unit: "dimensionless"
+  from: "Moritz 2000, Geodetic Reference System 1980, Journal of Geodesy 74, 128-133"
+  url: "none"
+  fetched: "none"
+  read: "none"
+  kind: "sourced"
+  note: "one over the flattening f, derived by the system from its defining constants (a, GM, J2 and omega), not defined; used in the package as earthInverseFlattening, whose reciprocal is Earth's Flat"
+
+earth.radius.mean:
+  value: 6371008.7714
+  unit: "m"
+  from: "Moritz 2000, Geodetic Reference System 1980, Journal of Geodesy 74, 128-133"
+  url: "none"
+  fetched: "none"
+  read: "none"
+  kind: "sourced"
+  note: "R1, the mean of the three semi-axes (2a + b) / 3, derived by the system, not defined. It is the value elements/air/earth.yaml gives for the planet's radius, from celestial's research-derived-data.yml as that file says; used in the package as earthMeanRadius"

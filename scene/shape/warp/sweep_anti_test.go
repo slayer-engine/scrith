@@ -162,3 +162,33 @@ func TestSweepSurfaceOnOffAxisWallUsesRadialNormal(t *testing.T) {
 			sample, mid.Axes.Y)
 	}
 }
+
+// TestCurvedSweepRetainsConservativeBoundsAndAllowsValidElbow
+//
+//	tests: NewSweep, Sweep.Bounds
+//	behaviour: curved sweeps pad beyond centerline endpoints conservatively and accept valid smooth elbows
+//	anti-test of: TestShortObliqueSweepAndTightBoundsAvoidFalseRefusal
+//	added: 2026-12-12
+func TestCurvedSweepRetainsConservativeBoundsAndAllowsValidElbow(t *testing.T) {
+	// Valid smooth 90-degree elbow (R_bend = 0.5 > R = 0.2) builds cleanly.
+	elbow, err := NewCurve([]Knot{
+		{Point: maths.V(0, 0, 0), Tangent: maths.V(0, 0, 0.8)},
+		{Point: maths.V(0.5, 0, 0.5), Tangent: maths.V(0.8, 0, 0)},
+	}, maths.Up)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sw, err := NewSweep(SweepSpec{
+		Curve:       elbow,
+		OuterRadius: 0.2,
+		InnerRadius: 0.15,
+		Ends:        OpenEnds,
+	})
+	if err != nil {
+		t.Fatalf("valid 90-degree elbow refused: %v", err)
+	}
+	box := sw.Bounds()
+	if box.Min.Z > -0.19 || box.Max.X < 0.69 {
+		t.Fatalf("curved sweep bounds too narrow: %+v", box)
+	}
+}

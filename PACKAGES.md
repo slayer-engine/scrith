@@ -7,6 +7,9 @@ A guide to package responsibilities and boundaries in
 
 ## Geometry and arithmetic
 
+- **[assess](assess/PACKAGE.md):** shared non-fatal spatial assessment,
+  `Finding`, `Report`, `Progress`, `Subject`, `Criterion`, and `Suite`
+  primitives used across Scrith, Manufactory, Rigs, and Slayer.
 - **[maths](maths/PACKAGE.md):** vectors, rays, boxes, orientations,
   subspaces, linear RGB light, wavelength bands and shared helpers. Right-handed,
   Y up, negative Z forward. See [maths/README.md](maths/README.md).
@@ -87,6 +90,18 @@ A guide to package responsibilities and boundaries in
   distribution of authored scenery candidates.
 - **[scene/footprint](scene/footprint/PACKAGE.md):** perspective-view screen
   footprint estimation for bounded geometry.
+
+## Places and routes
+
+- **[waypoints](waypoints/PACKAGE.md):** planned routes for vehicles of every
+  kind: waypoints, a regime for each leg (`Surface` along a body's surface;
+  `Transfer` and `Assist` present and refusing as unbuilt), the track a route
+  works out to, with its speed, height, heading, Mach and attitude readings,
+  fields (`Empty`, `Gravity`) and a `thing.Motion` for a scene.
+- **[waypoints/frame](waypoints/frame/PACKAGE.md):** bodies and the inertial,
+  surface and local frames that hang on them, carrying a state between
+  frames, and geodesy (geodetic places, great circles and rhumb lines). The
+  ground of the `waypoints` package of routes.
 
 ## Physical elements
 

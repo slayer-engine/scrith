@@ -7,8 +7,8 @@ band coefficients, lamp transmission
 **What it is.** Supplies band-dependent absorption, scattering and phase
 functions for gases. Extinction combines absorption and scattering. The
 same coefficients serve view rays, lamp transmission and cutoffs.
-`Single` gives single-scattered light from lamps. Emission is not
-implemented.
+`Single` gives single-scattered light from lamps. `Emit`, `EmitRange`, and
+`EmissionSpectrum` expose line emission from `Gas.Lines` at given excitation.
 
 **Where it sits.** Used by `gpu`, `trace`, `planet` and `scene/smoke`. Leans
 on `scrith/scene/medium`, `scrith/scene/thing`, `maths`. Not to be confused with

@@ -1,0 +1,134 @@
+{
+  "$schema": "https://github.com/janearc/slayer/schemas/ecosystem-v2.json",
+  "scene": {
+    "name": "288 GTO | studio only",
+    "setting": "space",
+    "light": "none",
+    "seed": 5,
+    "film": {
+      "width": 900,
+      "height": 560,
+      "rays": 8,
+      "wide": 43,
+      "exposure": 1.1
+    },
+    "set": {
+      "things": {}
+    },
+    "world": {
+      "unit": 1,
+      "materials": {
+        "paint": {
+          "colour": {
+            "srgb_linear": [
+              0.18,
+              0.2,
+              0.24
+            ]
+          },
+          "source": "eye"
+        },
+        "floor": {
+          "colour": {
+            "srgb_linear": [
+              0.135,
+              0.15,
+              0.17
+            ]
+          },
+          "source": "eye"
+        }
+      },
+      "boxes": {
+        "ground": {
+          "material": "floor",
+          "middle": [
+            0,
+            0,
+            -0.5
+          ],
+          "size": [
+            100,
+            100,
+            1
+          ],
+          "source": "eye"
+        }
+      },
+      "suns": {
+        "key": {
+          "toward": [
+            -0.26,
+            2.6,
+            2.2
+          ],
+          "colour": {
+            "srgb_linear": [
+              2.5,
+              2.32,
+              2.1
+            ]
+          },
+          "source": "eye"
+        },
+        "rim": {
+          "toward": [
+            0.25,
+            -2.4,
+            1.8
+          ],
+          "colour": {
+            "srgb_linear": [
+              1.45,
+              1.49,
+              1.65
+            ]
+          },
+          "source": "eye"
+        }
+      },
+      "sky": {
+        "horizon": {
+          "srgb_linear": [
+            0.13,
+            0.145,
+            0.17
+          ]
+        },
+        "zenith": {
+          "srgb_linear": [
+            0.2,
+            0.22,
+            0.25
+          ]
+        },
+        "ground": {
+          "srgb_linear": [
+            0.11,
+            0.13,
+            0.17
+          ]
+        },
+        "source": "eye"
+      }
+    },
+    "cameras": {
+      "side": {
+        "location": {
+          "at": [
+            -8,
+            0,
+            0.56
+          ]
+        },
+        "orientation": {
+          "look_at": [
+            0,
+            0,
+            0.56
+          ]
+        }
+      }
+    }
+  }
+}

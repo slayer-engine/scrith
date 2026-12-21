@@ -15,20 +15,21 @@ feeds both `scene/shape` ray tracing and `scene/voxel` contouring.
 
 Check what Warp provides today versus later slices before designing a part:
 
-- **Available now (Slice 1):** piecewise cubic Hermite curves (`Curve`),
-  deterministic arc-length sampling (`AtLength`), Wang double-reflection
-  transported frames (`Frame`), constant-radius solid and hollow circular
-  sweeps (`Sweep`, `OpenEnds` and `ClosedEnds`), proven 1-Lipschitz distance
-  bounds, hard booleans (`Union`, `Difference`, `Intersection`), existing
-  shape wrapping (`FromShape`) and voxel contouring (`SurfaceField`).
-- **Deferred (not yet in `warp`):** variable/morphed cross-sections,
-  superellipse or airfoil profiles, declarative twist, raked trims, smooth
-  booleans, Coons patches/shells, periodic solids and constrained routing.
+- **Available now (Slices 1–2):** piecewise cubic Hermite curves (`Curve`),
+  deterministic arc-length sampling (`AtLength`), double-reflection frames
+  (`Frame`), circular sweeps (`Sweep`), analytic straight/tapered `Tube`
+  (`shape.Hitter`), variable `RoundedRect` `ProfileSweep` (taper, twist, raked
+  trims), and hard/smooth booleans (`Union`, `Difference`, `Intersection`,
+  `Smooth*`).
+- **Available now (Slice 3 & Assemblies):** checked bilinear `CoonsShell`
+  with UV `Groove` / `SlotArray` cuts, `MateFrame` and `Assembly` implementing
+  `scrooge.Node`, built-in `CheckEnvelope` and `ProbeSeat` verification, and
+  voxel contouring (`SurfaceField`).
+- **Deferred (later slices):** periodic impeller solids, constrained
+  Manufactory route generation, and native Metal Warp evaluation.
 
-If your asset needs only constant-section tubes, ducts, pipes, rails, hollow
-channels, capped cylinders and hard boolean cutouts or unions with primitives,
-build it with Warp now. Do not fabricate or work around unimplemented Warp
-features with unverified distance multipliers.
+For assembly-first multi-pass sculpting prompts coupled directly to these
+constructors, see [sculpting-prompts.md](sculpting-prompts.md).
 
 ## Step 1: Fix local frame, units and provenance
 

@@ -26,6 +26,9 @@ const (
 	nearestMaxIter = 24
 	// maxNewtonStep caps a single Newton update inside a sub-span bracket.
 	maxNewtonStep = 0.25
+	// straightLineTol is the picked transverse tolerance relative to curve
+	// length for recognizing an exact straight centerline segment.
+	straightLineTol = 1e-12
 )
 
 // Eight-point Gauss-Legendre nodes and weights on [0, 1] for deterministic
@@ -211,6 +214,12 @@ func (curve *Curve) MaxCurvature() float64 { return curve.maxCurvature }
 // FrameError returns the maximum per-step tangent turn in radians across the
 // precomputed double-reflection frame table.
 func (curve *Curve) FrameError() float64 { return curve.frameError }
+
+// isStraight reports whether total centerline angular turn stays within
+// straightLineTol radians, proving the curve is a monotonic straight segment.
+func (curve *Curve) isStraight() bool {
+	return curve.maxCurvature*curve.totalLength <= straightLineTol
+}
 
 // AtParameter evaluates the transported frame at normalized parameter t in
 // [0, 1], where segment index is floor(t * Segments()).
