@@ -21,5 +21,9 @@ Calls do not modify the input slice. Invalid dimensions, a nonpositive budget,
 an oversized grid, a wrong input length, or non-finite values also return an
 error and no result slice.
 
+`Line` transforms one row in place, with the same signs and scale, for a
+caller that keeps its own grid and has many rows to do or few that are not
+nought. It checks its length once, when it is made, and nothing after.
+
 This package is numerical infrastructure only. It does not define a physical
 field, wavelength, optical phase, or rendering model.

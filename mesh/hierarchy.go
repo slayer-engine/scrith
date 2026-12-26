@@ -31,11 +31,7 @@ func NewGrowers(workers int) *Growers {
 func (grown *Growers) Grow(made *Mesh) {
 	grown.places <- struct{}{}
 	defer func() { <-grown.places }()
-	made.treeOnce.Do(func() {
-		made.treeMu.Lock()
-		defer made.treeMu.Unlock()
-		made.tree = keptOrGrown(made.points, made.faces, grown.places)
-	})
+	made.growOnce(grown.places)
 }
 
 // GrowAll grows the trees of meshes, or takes them from the shelf, on at

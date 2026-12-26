@@ -62,10 +62,10 @@ func scattering(nm float64) float64 {
 	return scatterAt500 * math.Pow(nm/scatterRef, scatterPower)
 }
 
-// reflectance is the remote-sensing reflectance of deep seawater just
-// above the surface, per steradian: the light leaving the water straight
-// up, as a fraction of the light falling on it. chlorophyll is in
-// milligrams a cubic metre, and zero is water with nothing in it.
+// inherent is what seawater does to light at a wavelength in nanometres, per
+// metre: how much it absorbs, how much it scatters, and how much of that it
+// scatters backward. chlorophyll is in milligrams a cubic metre, and zero is
+// water with nothing in it.
 //
 // Absorption is water's [PF97], plus phytoplankton pigment and dissolved
 // organic matter by the classic case 1 model: 0.06 A Chl^0.65, and a fifth
@@ -73,13 +73,9 @@ func scattering(nm float64) float64 {
 // backward is half of what the water's molecules scatter [M74], plus the
 // particles' 0.30 Chl^0.62 (550/nm) [GM83] times the share of it that goes
 // backward [U94].
-//
-// Below the surface the reflectance is 0.0949 u + 0.0794 u^2, where u is
-// backscattering over absorption plus backscattering [G88]. Crossing the
-// surface it becomes 0.52 r / (1 - 1.7 r) [L02].
-func reflectance(nm, chlorophyll float64) float64 {
-	absorb := absorption(nm)
-	back := scattering(nm) * backwardShare
+func inherent(nm, chlorophyll float64) (absorb, scatter, back float64) {
+	absorb, scatter = absorption(nm), scattering(nm)
+	back = scatter * backwardShare
 	if chlorophyll > 0 {
 		pigment := particleScale * math.Pow(chlorophyll, particlePower)
 		absorb += pigment * table(pigmentShape, nm)
@@ -91,8 +87,22 @@ func reflectance(nm, chlorophyll float64) float64 {
 		// and never let fall below nothing.
 		share := backwardScale *
 			(backwardOffset - backwardSlope*math.Log10(chlorophyll))
+		scatter += particles
 		back += particles * math.Max(share, 0)
 	}
+	return absorb, scatter, back
+}
+
+// reflectance is the remote-sensing reflectance of deep seawater just
+// above the surface, per steradian: the light leaving the water straight
+// up, as a fraction of the light falling on it. chlorophyll is in
+// milligrams a cubic metre, and zero is water with nothing in it.
+//
+// Below the surface the reflectance is 0.0949 u + 0.0794 u^2, where u is
+// backscattering over absorption plus backscattering [G88]. Crossing the
+// surface it becomes 0.52 r / (1 - 1.7 r) [L02].
+func reflectance(nm, chlorophyll float64) float64 {
+	absorb, _, back := inherent(nm, chlorophyll)
 	u := back / (absorb + back)
 	below := gordonLinear*u + gordonSquare*u*u
 	return surfaceGain * below / (1 - surfaceLoss*below)

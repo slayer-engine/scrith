@@ -47,6 +47,7 @@ oceantex is a package of scrith (Slayer's foundation library):
     Tide, Flood   a tide from its constituents; a sea with the tide in
     Scene.SunAt   the sun's direction and light for a place and a time
     Water         the colour of water holding some chlorophyll
+    DeepWater     the same for a tracer: what comes back up, what a metre takes
     ColourAt      the likely colour at a place on a date, given a map
     Sources       every number used, and where it came from
 

@@ -153,15 +153,39 @@ func Place(index, count int, ramp float64) (across, down float64) {
 		carried(shared(crossed(number)+centring), ramp)
 }
 
+// placeEvenly is Place for the ray over across and under down of a square
+// of side by side of them, where side is not a power of two.
+//
+// The sequence is even only at a power of two. Its first nine points are
+// nine of sixteen strata, with seven left empty, and a line thinner than a
+// pixel is met by none of them or by two.
+//
+// Here the rays are cut the way side is. Each has a row, a column and a
+// square of the grid to itself: the square is under across and over down,
+// and its place in it is over across and under down (Chiu, Shirley and
+// Wang 1994, Multi-jittered Sampling, Graphics Gems IV; the arrangement
+// Kensler 2013, Correlated Multi-Jittered Sampling, calls canonical).
+func placeEvenly(over, under, side int, ramp float64) (across,
+	down float64) {
+	halves := float64(twice * side * side)
+	right, below := under*side+over, over*side+under
+	return carried(float64(twice*right+one)/halves, ramp),
+		carried(float64(twice*below+one)/halves, ramp)
+}
+
 // Within is Place for a picture drawn as a finer one, side rays along
 // each side of a pixel, counted along the pixel's rows, under a shape
-// whose slopes are ramp pixels wide. Side is at least one.
+// whose slopes are ramp pixels wide. Side is at least one. Where it is not
+// a power of two the rays lie as placeEvenly has them.
 //
 // It is how far from the middle of fine pixel (x, y) its ray starts, in
 // fine pixels across and down.
 func Within(x, y, side int, ramp float64) (across, down float64) {
 	over, under := x%side, y%side
 	right, below := Place(under*side+over, side*side, ramp)
+	if side&(side-one) != 0 {
+		right, below = placeEvenly(over, under, side, ramp)
+	}
 	span := float64(side)
 	return (right+pixelMiddle)*span - (float64(over) + pixelMiddle),
 		(below+pixelMiddle)*span - (float64(under) + pixelMiddle)

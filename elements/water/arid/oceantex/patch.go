@@ -3,7 +3,6 @@ package oceantex
 import (
 	"errors"
 	"math"
-	"math/cmplx"
 	"math/rand/v2"
 )
 
@@ -17,7 +16,22 @@ type patch struct {
 	// carries, radians a metre: from shortest up to, not including,
 	// longest. A patch on its own carries everything its grid can.
 	shortest, longest float64
-	start             []complex128 // amplitude of each wave at time zero
+	// waves is every wave it carries, in the grid's order, and highest the
+	// most times one of them fits up its side.
+	waves   []gridWave
+	highest int
+}
+
+// gridWave is one wave of a patch, which no moment changes.
+type gridWave struct {
+	// at is its place in the grid.
+	at int
+	// start is its amplitude at time nought, and mirror that of the wave
+	// running the other way.
+	start, mirror complex128
+	// kx, ky and k are its wave vector and the vector's length, radians a
+	// metre, and omega how fast it turns, radians a second.
+	kx, ky, k, omega float64
 }
 
 // Field is the surface of a patch at one moment, row by row, N by N.
@@ -74,25 +88,43 @@ func newBand(
 		!finite(sea.Depth) || sea.Wind < 0 || sea.Fetch < 0 || sea.Depth < 0 {
 		return nil, errors.New("oceantex: invalid sea state")
 	}
-
-	source := rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15))
-	cell := 2 * math.Pi / extent
 	p := &patch{n: n, extent: extent, sea: sea,
-		shortest: shortest, longest: longest,
-		start: make([]complex128, n*n)}
-	for iy := 0; iy < n; iy++ {
-		for ix := 0; ix < n; ix++ {
+		shortest: shortest, longest: longest}
+	p.draw(seed)
+	return p, nil
+}
+
+// draw draws the patch's waves from a seed. Every place of the grid takes its
+// two numbers, whether or not the patch carries a wave there, so that a wave
+// is the same whatever band it is drawn in.
+func (p *patch) draw(seed uint64) {
+	source := rand.New(rand.NewPCG(seed, seed^0x9e3779b97f4a7c15))
+	cell := 2 * math.Pi / p.extent
+	start := make([]complex128, p.n*p.n)
+	for iy := range p.n {
+		for ix := range p.n {
 			re, im := source.NormFloat64(), source.NormFloat64()
 			kx, ky, carried := p.vector(ix, iy)
-			if !carried {
+			k := math.Hypot(kx, ky)
+			if !carried || k == 0 {
 				continue
 			}
-			density := sea.wavenumber(kx, ky)
+			density := p.sea.wavenumber(kx, ky)
 			size := math.Sqrt(density * cell * cell / 2)
-			p.start[iy*n+ix] = complex(re, im) * complex(size/math.Sqrt2, 0)
+			at := iy*p.n + ix
+			start[at] = complex(re, im) * complex(size/math.Sqrt2, 0)
+			omega, _ := p.sea.turning(k)
+			p.waves = append(p.waves, gridWave{at: at, start: start[at],
+				kx: kx, ky: ky, k: k, omega: omega})
+			up := wave(iy, p.n)
+			p.highest = max(p.highest, up, -up)
 		}
 	}
-	return p, nil
+	for index := range p.waves {
+		each := &p.waves[index]
+		ix, iy := each.at%p.n, each.at/p.n
+		each.mirror = start[((p.n-iy)%p.n)*p.n+(p.n-ix)%p.n]
+	}
 }
 
 // vector is the wave vector at a grid index, and whether the patch
@@ -113,17 +145,12 @@ func (p *patch) vector(ix, iy int) (kx, ky float64, carried bool) {
 func (p *patch) resolved() (along, across float64) {
 	cell := 2 * math.Pi / p.extent
 	sin, cos := math.Sincos(p.sea.Toward)
-	for iy := 0; iy < p.n; iy++ {
-		for ix := 0; ix < p.n; ix++ {
-			kx, ky, carried := p.vector(ix, iy)
-			if !carried {
-				continue
-			}
-			power := p.sea.wavenumber(kx, ky) * cell * cell
-			ka, kc := kx*cos+ky*sin, -kx*sin+ky*cos
-			along += ka * ka * power
-			across += kc * kc * power
-		}
+	for _, each := range p.waves {
+		kx, ky := each.kx, each.ky
+		power := p.sea.wavenumber(kx, ky) * cell * cell
+		ka, kc := kx*cos+ky*sin, -kx*sin+ky*cos
+		along += ka * ka * power
+		across += kc * kc * power
 	}
 	return along, across
 }
@@ -131,50 +158,7 @@ func (p *patch) resolved() (along, across float64) {
 // At is the surface at a time in seconds. Each wave turns at the
 // frequency the dispersion relation gives it.
 func (p *patch) At(seconds float64) *Field {
-	n := p.n
-	grids := make([][]complex128, 8)
-	for i := range grids {
-		grids[i] = make([]complex128, n*n)
-	}
-	for iy := 0; iy < n; iy++ {
-		for ix := 0; ix < n; ix++ {
-			kx, ky, _ := p.vector(ix, iy)
-			k := math.Hypot(kx, ky)
-			if k == 0 {
-				continue
-			}
-			omega, _ := p.sea.turning(k)
-			turn := cmplx.Rect(1, -omega*seconds)
-			mirror := ((n-iy)%n)*n + (n-ix)%n
-			h := p.start[iy*n+ix]*turn + cmplx.Conj(p.start[mirror]*turn)
-			at := iy*n + ix
-			grids[0][at] = h
-			grids[1][at] = complex(0, kx) * h
-			grids[2][at] = complex(0, ky) * h
-			// the push is i (k/|k|) h, and its gradient is i k times that.
-			// The sign is the one that makes a single wave Gerstner's:
-			// height A cos, push -A sin, water gathered at the crests.
-			pushX := complex(0, kx/k) * h
-			pushY := complex(0, ky/k) * h
-			grids[3][at] = pushX
-			grids[4][at] = pushY
-			grids[5][at] = complex(0, kx) * pushX
-			grids[6][at] = complex(0, ky) * pushX
-			grids[7][at] = complex(0, ky) * pushY
-		}
-	}
-	out := make([][]float64, len(grids))
-	for i, grid := range grids {
-		fft2(grid, n, true)
-		out[i] = make([]float64, n*n)
-		for j, v := range grid {
-			out[i][j] = real(v)
-		}
-	}
-	return &Field{N: n, Extent: p.extent,
-		Height: out[0], SlopeX: out[1], SlopeY: out[2],
-		PushX: out[3], PushY: out[4],
-		StretchXX: out[5], StretchXY: out[6], StretchYY: out[7]}
+	return fieldsAt([]*patch{p}, seconds)[0]
 }
 
 // sample is a grid's value at a place in metres, on the straight lines

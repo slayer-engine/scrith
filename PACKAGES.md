@@ -22,7 +22,7 @@ A guide to package responsibilities and boundaries in
 - **[maths/strategies/scrooge](maths/strategies/scrooge/PACKAGE.md):** demand-driven
   detail budgeting so nothing is built finer than a picture can show.
 - **[mesh](mesh/PACKAGE.md):** validated triangle meshes with lazy bounding
-  hierarchies, surface picking, rest points, fibres, wind deformation,
+  hierarchies, weld-preserving refits, surface picking, rest points, fibres, wind deformation,
   pre-validation `RawSurface` and `PointCloud`, `VertexColour` and `SolidShells`.
 - **[mesh/cast](mesh/cast/PACKAGE.md):** dual triangle mesh construction from
   a hexagonal tiling.
@@ -150,6 +150,17 @@ A guide to package responsibilities and boundaries in
 - **[elements/water/arid/oceantex](elements/water/arid/oceantex/PACKAGE.md):**
   published-formula CPU ocean renderer from beach to orbit. See
   [elements/water/arid/oceantex/README.md](elements/water/arid/oceantex/README.md).
+- **[elements/water/foam](elements/water/foam/PACKAGE.md):** white water once it
+  is made: how much lies where, how it goes, and the lace it opens into.
+- **[elements/water/spray](elements/water/spray/PACKAGE.md):** the water a body
+  throws into the air where it drives into the sea, and the cloud its drops are.
+- **[elements/water/wake](elements/water/wake/PACKAGE.md):** the waves a body
+  raises and the foam it leaves in the water it moves through, from its shape
+  and its speed. Berths measure hull depth separately from wave exclusion.
+- **[elements/water/wet](elements/water/wet/PACKAGE.md):** the water that clings
+  to a body in the sea: how high up it that has come of late, and how it looks.
+- **[elements/water/whitecap](elements/water/whitecap/PACKAGE.md):** the white a
+  wind makes of the open sea: which of its waves break, and the foam they leave.
 
 ## Simulations
 

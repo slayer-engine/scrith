@@ -82,7 +82,7 @@ func (sea *Sea) Ashore(ground Ground, east, south, level float64) (*Sea,
 	}
 	shored := sea.meeting(shore)
 	shored.steepest = shoredSteepest(sea.steepest, shore.steepest())
-	return shored, shored.shoreline(sea), nil
+	return shored.relit(), shored.shoreline(sea), nil
 }
 
 // meeting is a copy of the sea that meets a coast: every field the sea holds
@@ -94,7 +94,8 @@ func (sea *Sea) meeting(shore *coast) *Sea {
 	return &Sea{bands: sea.bands, slopes: sea.slopes, reach: sea.reach,
 		steepest: sea.steepest, open: sea.steepest, period: sea.period,
 		finest: sea.finest, resolved: sea.resolved, unseen: sea.unseen,
-		coast: shore}
+		coast: shore, passages: sea.passages, crossing: sea.crossing,
+		caps: sea.caps, dapples: sea.dapples}
 }
 
 // shoredSteepest is the most a sea's surface over a coast can rise a

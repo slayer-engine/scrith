@@ -1479,7 +1479,7 @@ func TestSomeDensityLiesInsideTheBounds(t *testing.T) {
 //
 //	tests: Afterburner.Finest
 //	behaviour: a plume with Speed nought, or with Turbulence nought, says nothing about a finest detail
-//	anti-test of: TestFinestIsHalfTheNozzlesPuffStep
+//	anti-test of: TestFinestIsHalfTheCoresKnotStepAcross
 //	added: 2026-12-16
 func TestAPlumeWithNoSpeedOrNoTurbulenceHasNoFinestDetail(t *testing.T) {
 	still := burnPlume(false)

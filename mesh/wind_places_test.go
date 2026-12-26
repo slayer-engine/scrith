@@ -160,7 +160,7 @@ func windCheck(t *testing.T, name string, each windCase) {
 	t.Helper()
 	points, faces := each.made.corners, narrowed(each.made)
 	wantClosed, wantPieces, wantErr := byValue(points, faces)
-	closed, err := wound(points, faces)
+	closed, err := wound(points, faces, new([][pair]place))
 	if closed != wantClosed || (err == nil) != (wantErr == nil) ||
 		err != nil && err.Error() != wantErr.Error() {
 		t.Errorf("%s: closed %v, %v; by value %v, %v", name, closed, err,
@@ -176,7 +176,7 @@ func windCheck(t *testing.T, name string, each windCase) {
 	if closed != each.closed {
 		t.Errorf("%s: closed is %v", name, closed)
 	}
-	named := placesOf(points, faces)
+	named := placesOf(points, faces, new([][pair]place))
 	runs := runners(len(faces))
 	for i := range faces {
 		if err := running(runs, named, points, faces, i); err != nil {
@@ -228,7 +228,7 @@ func TestANoughtAndANegativeNoughtAreOnePlace(t *testing.T) {
 	negative := math.Copysign(nought, -unity)
 	points := []maths.Vec{maths.V(nought, nought, nought),
 		maths.V(negative, nought, negative), maths.V(unity, nought, nought)}
-	named := placesOf(points, []face{{0, 1, 2}})
+	named := placesOf(points, []face{{0, 1, 2}}, new([][pair]place))
 	if named[first][first] != named[first][second] {
 		t.Error("a nought and a negative nought are two places")
 	}
@@ -244,7 +244,7 @@ func TestTwoCornersARoundingApartAreTwoPlaces(t *testing.T) {
 	near := math.Nextafter(unity, pair)
 	points := []maths.Vec{maths.V(nought, nought, nought),
 		maths.V(unity, nought, nought), maths.V(near, nought, nought)}
-	named := placesOf(points, []face{{0, 1, 2}})
+	named := placesOf(points, []face{{0, 1, 2}}, new([][pair]place))
 	if named[first][second] == named[first][third] {
 		t.Error("two corners a rounding apart are one place")
 	}
@@ -259,7 +259,7 @@ func TestAPointNoFaceNamesTakesNoPlace(t *testing.T) {
 	points := []maths.Vec{maths.V(math.NaN(), nought, nought),
 		maths.V(nought, nought, nought), maths.V(unity, nought, nought),
 		maths.V(nought, unity, nought)}
-	named := placesOf(points, []face{{1, 2, 3}})
+	named := placesOf(points, []face{{1, 2, 3}}, new([][pair]place))
 	if named[first] != [triangleCorners]place{0, 1, 2} {
 		t.Errorf("the places are %v", named[first])
 	}

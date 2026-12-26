@@ -49,6 +49,8 @@ type ClearMedium struct {
 	inscatterSteps             int
 	maxInscatterDistanceMetres float64
 	diffuseSkySamples          int
+	back                       maths.Light
+	milky                      maths.Light
 	water                      *materials.WaterComposition
 	opticalSource              string
 }

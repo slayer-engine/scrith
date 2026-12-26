@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"sync"
 	"sync/atomic"
 
 	"github.com/slayer-engine/scrith/elements/water/arid/oceantex"
+	"github.com/slayer-engine/scrith/elements/water/whitecap"
 	"github.com/slayer-engine/scrith/maths"
 )
 
@@ -75,6 +77,17 @@ type Sea struct {
 	// surf is what the coast's bottom does to the waves (Surf), or nil
 	// for waves cut only by the depth.
 	surf *surf
+	// passages are the bodies going across the sea (Crossed), and crossing
+	// how far their waves reach over the mean, all together. reach, open
+	// and steepest have them in.
+	passages []Passage
+	crossing float64
+	// caps is the foam the sea's own waves have left where they broke
+	// (Capped), or nil for a sea none is shown on.
+	caps *whitecap.Caps
+	// dapples is how the sea gathers the light of its suns on what is in it
+	// (Dappled), or nil for one that says nothing of that.
+	dapples *Dappling
 	// onMean counts the rays that used up their steps and ended on the
 	// mean plane.
 	onMean atomic.Int64
@@ -146,11 +159,7 @@ func (sea *Sea) take(cascade oceantex.WaveCascade) {
 	sea.bands = append(sea.bands, field)
 	sea.slopes = append(sea.slopes,
 		cascade.ResolvedAlong+cascade.ResolvedAcross)
-	var reach float64
-	for _, height := range field.Height {
-		reach = math.Max(reach, math.Abs(height))
-	}
-	sea.reach += reach
+	sea.reach += bandReach(field)
 	sea.period = math.Max(sea.period, field.Extent)
 	sea.finest = math.Min(sea.finest, field.Extent/float64(field.N))
 	sea.resolved += cascade.ResolvedAlong + cascade.ResolvedAcross
@@ -230,12 +239,20 @@ func steepestOf(values []float64, count int, extent float64) float64 {
 //
 // with each push's change the two ways' taken together.
 func nestedSteepest(bands []*oceantex.Field) float64 {
+	rises, pushes := make([]float64, len(bands)), make([]float64, len(bands))
+	var workers sync.WaitGroup
+	for index, band := range bands {
+		workers.Go(func() {
+			rises[index] = steepestRise(band)
+			pushes[index] = math.Hypot(
+				steepestOf(band.PushX, band.N, band.Extent),
+				steepestOf(band.PushY, band.N, band.Extent))
+		})
+	}
+	workers.Wait()
 	var steepest float64
 	for index := len(bands) - 1; index >= 0; index-- {
-		band := bands[index]
-		push := math.Hypot(steepestOf(band.PushX, band.N, band.Extent),
-			steepestOf(band.PushY, band.N, band.Extent))
-		steepest = steepestRise(band) + (1+push)*steepest
+		steepest = rises[index] + (1+pushes[index])*steepest
 	}
 	return steepest
 }
@@ -266,14 +283,22 @@ func (sea *Sea) glintBudget(source seaSource) (oceantex.SlopeBudget, error) {
 // wind that leaves the sea like a mirror (oceantex.MirrorCalm).
 func (sea *Sea) Unseen() float64 { return sea.unseen }
 
+// Height is how high the surface stands at a place east and south, in metres
+// over the sea's mean level, as it is drawn. Whatever is lower than that there
+// is in the water.
+func (sea *Sea) Height(east, south float64) float64 {
+	return sea.height(east, south)
+}
+
 // height is the surface's height at an east and a south, in metres: the
-// open sea's waves, times the share of them the coast lets stand there.
+// open sea's waves and those of the bodies on it, times the share of them
+// the coast lets stand there.
 func (sea *Sea) height(east, south float64) float64 {
 	if sea.surf != nil {
 		return sea.surf.height(sea, east, south)
 	}
 	share, _, _ := sea.coast.meet(east, south)
-	return share * sea.waves(east, south)
+	return share * sea.whole(east, south)
 }
 
 // waves is the open sea's height at an east and a south, in metres: the
@@ -353,10 +378,12 @@ func (sea *Sea) Normal(point maths.Vec) maths.Vec {
 		return sea.surf.normal(sea, point.X, point.Z)
 	}
 	eastward, northward := sea.slope(point.X, point.Z)
-	share, shareEast, shareSouth := sea.coast.meet(point.X, point.Z)
-	open := sea.waves(point.X, point.Z)
-	eastward = share*eastward + open*shareEast
-	northward = share*northward - open*shareSouth
+	if sea.coast != nil {
+		share, shareEast, shareSouth := sea.coast.meet(point.X, point.Z)
+		open := sea.whole(point.X, point.Z)
+		eastward = share*eastward + open*shareEast
+		northward = share*northward - open*shareSouth
+	}
 	return maths.V(-eastward, 1, northward).Unit()
 }
 
@@ -457,8 +484,9 @@ func (sea *Sea) stepAt(point maths.Vec, rise, level float64) (rate,
 	if sea.coast == nil {
 		return math.Abs(rise) + sea.steepest*level, math.Inf(1)
 	}
-	steep := shoredSteepest(sea.open,
-		sea.coast.steepestNear(point.X, point.Z))
+	ground := sea.coast.steepestNear(point.X, point.Z)
+	steep := shoredSteepest(sea.open, ground) +
+		sea.coast.lifted(sea.crossing, ground)
 	return math.Abs(rise) + steep*level, sea.coast.tileSide() / level
 }
 
@@ -482,10 +510,11 @@ func arrived(before, gap float64) bool {
 	return math.Abs(before) >= seaTouch && before*gap < 0
 }
 
-// wetAt is whether water may stand under the ray's point at along.
+// wetAt is whether water may stand under the ray's point at along: where
+// the coast lets it, and in none of the bodies on the sea.
 func (sea *Sea) wetAt(ray maths.Ray, along float64) bool {
 	point := ray.Point(along)
-	return sea.coast.wet(point.X, point.Z)
+	return sea.coast.wet(point.X, point.Z) && !sea.berthed(point)
 }
 
 // endOnMean is where the ray crosses the mean plane, the sea's level where

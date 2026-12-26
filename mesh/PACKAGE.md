@@ -10,6 +10,10 @@ normal). A bounding hierarchy for ray and nearest-point queries is grown once,
 at the first query, not at construction. Variants carry rest points, fibres
 and vertex colours (`NewWithRestPoints`, `NewWithFibres`, `WithColours`).
 
+`Mesh.Moved` refits the original hierarchy in face order. Corners at the
+same position in the original faces must move together, including after
+`WithColours` or an earlier move. Splitting such a weld returns `ErrMesh`.
+
 **Pre-validation and void containers.** `RawSurface` holds bounded triangle
 soups with explicit defects for `printcheck` and `repair`, with BVH nearest,
 ray-hit and winding queries. `PointCloud` holds bounded 3D observations.

@@ -48,9 +48,11 @@ func (sea *Sea) crossed(ray maths.Ray, near, far float64) bool {
 
 // wetAlong is whether water may stand under every point of the line
 // between two points of the ray: a sea with no coast is wet everywhere,
-// and a line wholly off the coast's grid is, wet() being true there.
+// and a line wholly off the coast's grid is, wet() being true there. No body
+// on the sea may be in its way either.
 func (sea *Sea) wetAlong(one, other maths.Vec) bool {
-	return sea.coast == nil || !sea.coast.mayBeDry(one, other)
+	return (sea.coast == nil || !sea.coast.mayBeDry(one, other)) &&
+		!sea.mayBeBerthed(one, other)
 }
 
 // mayBeDry is whether the line between two points, east and south in the

@@ -51,7 +51,7 @@ func (sea *Sea) Seen(point, from maths.Vec, width float64) (maths.Vec,
 	dir := point.Sub(from)
 	eastward, northward, lost := sea.slopeWithin(point.X, point.Z, width)
 	share, shareEast, shareSouth := sea.coast.meet(point.X, point.Z)
-	open := sea.waves(point.X, point.Z)
+	open := sea.whole(point.X, point.Z)
 	eastward = share*eastward + open*shareEast
 	northward = share*northward - open*shareSouth
 	normal := sea.sided(maths.V(-eastward, 1, northward).Unit(), point,
@@ -64,10 +64,14 @@ func (sea *Sea) Seen(point, from maths.Vec, width float64) (maths.Vec,
 
 // slopeWithin is the surface's rise a metre east and a metre north at an
 // east and a south, of the bands a pixel width metres across shows, and
-// the slope variance of the share of each band it does not.
+// the slope variance of the share of each band it does not. Of the waves
+// of the bodies on the sea it has what the pixel shows, and counts nothing
+// for what it does not.
 func (sea *Sea) slopeWithin(east, south, width float64) (eastward,
 	northward, lost float64) {
-	return sea.slopeFrom(0, east, south, width)
+	eastward, northward, lost = sea.slopeFrom(0, east, south, width)
+	_, raisedEast, raisedNorth := sea.raised(east, south, width)
+	return eastward + raisedEast, northward + raisedNorth, lost
 }
 
 // slopeFrom is slopeWithin of the bands from index on, read at an east
@@ -79,25 +83,34 @@ func (sea *Sea) slopeWithin(east, south, width float64) (eastward,
 // That is the slope of waves(): a short wave on a long one's
 // crest is drawn shorter and steeper, as the long wave's water gathering
 // there makes it.
+//
+// A band's grids are read by cubic convolution at one place
+// (oceantex.Field.Smooth): it passes through every sample as the bilinear read
+// does, and has no creases for a mirror to draw as corners.
 func (sea *Sea) slopeFrom(index int, east, south, width float64) (eastward,
 	northward, lost float64) {
-	band := sea.bands[index]
+	band, last := sea.bands[index], index == len(sea.bands)-1
 	x, y := band.Extent/2+east, band.Extent/2-south
 	shown := oceantex.PixelShare(width, band.Extent/float64(band.N))
 	lost = (1 - shown*shown) * sea.slopes[index]
-	if shown > 0 {
-		eastward = shown * smoothSample(band, band.SlopeX, x, y)
-		northward = shown * smoothSample(band, band.SlopeY, x, y)
+	if last && shown == 0 {
+		return 0, 0, lost
 	}
-	if index == len(sea.bands)-1 {
-		return eastward, northward, lost
+	place := band.TapsAt(x, y)
+	if last {
+		return shown * place.Of(band.SlopeX), shown * place.Of(band.SlopeY),
+			lost
+	}
+	leans := place.Leans(band)
+	if shown > 0 {
+		eastward, northward = shown*leans.SlopeX, shown*leans.SlopeY
 	}
 	_, pushEast, pushNorth := carriedSample(band, x, y)
 	innerEast, innerNorth, innerLost := sea.slopeFrom(index+1,
 		east-pushEast, south+pushNorth, width)
-	xx := 1 - smoothSample(band, band.StretchXX, x, y)
-	xy := -smoothSample(band, band.StretchXY, x, y)
-	yy := 1 - smoothSample(band, band.StretchYY, x, y)
+	xx := 1 - leans.StretchXX
+	xy := -leans.StretchXY
+	yy := 1 - leans.StretchYY
 	return eastward + xx*innerEast + xy*innerNorth,
 		northward + xy*innerEast + yy*innerNorth, lost + innerLost
 }

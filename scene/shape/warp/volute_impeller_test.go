@@ -10,15 +10,16 @@ import (
 	"github.com/slayer-engine/scrith/maths"
 )
 
+// ft:id=warp.volute.builds_spiral
+// ft:role=correctness
+// ft:inputs=inline
+// ft:constraints=deterministic
+// ft:objective=none
+
 // TestVoluteBuildsExpandingSpiralAndReportsDistance
 //
 //	tests: NewVolute, Volute.Bounds, Volute.Distance, Volute.Surface
 //	behaviour: valid volute spec produces a bounded expanding scroll with finite distance and feature
-//	ft:id=warp.volute.builds_spiral
-//	ft:role=correctness
-//	ft:inputs=inline
-//	ft:constraints=deterministic
-//	ft:objective=none
 //	added: 2026-12-19
 func TestVoluteBuildsExpandingSpiralAndReportsDistance(t *testing.T) {
 	v, err := NewVolute(VoluteSpec{
@@ -69,16 +70,17 @@ func TestVoluteRefusesInvalidDimensionsOrSweep(t *testing.T) {
 	}
 }
 
+// ft:id=warp.volute.junction_midcurve_refused
+// ft:role=correctness
+// ft:inputs=inline
+// ft:constraints=deterministic
+// ft:objective=none
+
 // TestSelfOverlapRefusesMidCurveCrossingDespiteEndJunction
 //
 //	tests: checkSelfOverlap, arcJunction
 //	behaviour: a junction at the curve ends does not excuse spans that cross mid-curve
-//	anti-test of: TestVoluteBuildsExpandingSpiralAndReportsDistance
-//	ft:id=warp.volute.junction_midcurve_refused
-//	ft:role=correctness
-//	ft:inputs=inline
-//	ft:constraints=deterministic
-//	ft:objective=none
+//	anti-test of: TestVoluteCutwaterStretchesNeverMeetOnAShortScroll
 //	added: 2026-12-20
 //
 // No VoluteSpec reaches this case: the spiral only widens, so its exit
@@ -108,16 +110,16 @@ func TestSelfOverlapRefusesMidCurveCrossingDespiteEndJunction(t *testing.T) {
 	}
 }
 
+// ft:id=warp.volute.cutwater_capped
+// ft:role=correctness
+// ft:inputs=inline
+// ft:constraints=deterministic
+// ft:objective=none
+
 // TestVoluteCutwaterStretchesNeverMeetOnAShortScroll
 //
 //	tests: voluteCutwater
 //	behaviour: a quarter-turn scroll's wide angular gap is capped so the middle stays checked
-//	ft:id=warp.volute.cutwater_capped
-//	ft:role=correctness
-//	ft:inputs=inline
-//	ft:constraints=deterministic
-//	ft:objective=none
-//	ft:no-antitest=already-negative-case
 //	added: 2026-12-20
 func TestVoluteCutwaterStretchesNeverMeetOnAShortScroll(t *testing.T) {
 	spec := VoluteSpec{InnerRadius: 0.04, TongueRadius: 0.012,

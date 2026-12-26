@@ -11,6 +11,9 @@ objects relative to parents, and `Nested`, `Spin`, `Growing`, `Orbit` and
 what a world holds; `Made` joins a measured material to a finish from
 `finishes.yaml`.
 
+A `ClearMedium` is the inside of clear stuff: what a metre of it takes of the
+light, and with `WithDeepLight` what deep water of it sends back up.
+
 **Where it sits.** Used by `slayer/gpu`, `slayer/trace`, `elements/water/arid`,
 `slayer/session`, `manufactory`, `slayer/scene/*` and CLI tools. Leans on
 `scene/shape`, `scene/medium`, `scene/sky`, `scene/texture`, `scene/storage`,

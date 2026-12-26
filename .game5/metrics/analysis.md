@@ -1,4 +1,4 @@
-written by `game signature` and committed. taken at d2c7615-dirty.
+written by `game signature` and committed. taken at 25cd272.
 
 # signature
 
@@ -6,7 +6,7 @@ written by `game signature` and committed. taken at d2c7615-dirty.
 
 | directory | go | test | ratio | other | files |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| . | 0 | 0 | - | 910 | 9 |
+| . | 0 | 0 | - | 1003 | 10 |
 | .game5 | 0 | 0 | - | 1 | 1 |
 | .game5/excludes | 0 | 0 | - | 5 | 1 |
 | .game5/lint | 0 | 0 | - | 19 | 3 |
@@ -56,12 +56,18 @@ written by `game signature` and committed. taken at d2c7615-dirty.
 | elements/fire/fuelbed | 499 | 1834 | 3.7 | 70 | 28 |
 | elements/fire/fuelbed/testdata | 0 | 0 | - | 57 | 1 |
 | elements/fire/plume | 320 | 472 | 1.5 | 17 | 7 |
-| elements/water/arid | 4653 | 7872 | 1.7 | 151 | 55 |
+| elements/water/arid | 5828 | 9792 | 1.7 | 162 | 69 |
 | elements/water/arid/mocks | 159 | 0 | 0.0 | 7 | 3 |
-| elements/water/arid/oceantex | 3429 | 4069 | 1.2 | 1545 | 45 |
+| elements/water/arid/oceantex | 4046 | 4856 | 1.2 | 1585 | 56 |
 | elements/water/arid/oceantex/data | 0 | 0 | - | 277 | 1 |
 | elements/water/arid/oceantex/mocks | 85 | 0 | 0.0 | 20 | 3 |
-| film | 862 | 1758 | 2.0 | 24 | 24 |
+| elements/water/dapple | 740 | 1220 | 1.6 | 48 | 13 |
+| elements/water/foam | 588 | 943 | 1.6 | 35 | 14 |
+| elements/water/spray | 3236 | 2993 | 0.9 | 98 | 34 |
+| elements/water/wake | 4053 | 3918 | 1.0 | 66 | 41 |
+| elements/water/wet | 341 | 787 | 2.3 | 40 | 8 |
+| elements/water/whitecap | 323 | 483 | 1.5 | 37 | 6 |
+| film | 886 | 1819 | 2.1 | 24 | 24 |
 | materials | 1305 | 2537 | 1.9 | 22 | 26 |
 | materials/fibre | 310 | 255 | 0.8 | 111 | 6 |
 | materials/testdata | 0 | 0 | - | 74 | 1 |
@@ -82,7 +88,7 @@ written by `game signature` and committed. taken at d2c7615-dirty.
 | maths/strategies/scrooge | 500 | 739 | 1.5 | 9 | 13 |
 | maths/strategies/scrooge/mocks | 136 | 0 | 0.0 | 15 | 3 |
 | maths/testdata | 0 | 0 | - | 473 | 19 |
-| mesh | 3310 | 7467 | 2.3 | 26 | 53 |
+| mesh | 3521 | 7844 | 2.2 | 30 | 55 |
 | mesh/cast | 85 | 132 | 1.6 | 18 | 3 |
 | mesh/mocks | 69 | 0 | 0.0 | 23 | 3 |
 | mesh/testdata | 0 | 0 | - | 1234 | 79 |
@@ -121,7 +127,7 @@ written by `game signature` and committed. taken at d2c7615-dirty.
 | scene/shape/globe | 77 | 304 | 3.9 | 20 | 5 |
 | scene/shape/shapemock | 107 | 0 | 0.0 | 15 | 2 |
 | scene/shape/testdata | 0 | 0 | - | 1923 | 59 |
-| scene/shape/warp | 5610 | 3997 | 0.7 | 122 | 32 |
+| scene/shape/warp | 5610 | 3999 | 0.7 | 122 | 32 |
 | scene/shape/warp/mocks | 97 | 0 | 0.0 | 0 | 1 |
 | scene/sky | 659 | 2258 | 3.4 | 19 | 22 |
 | scene/sky/skymock | 55 | 0 | 0.0 | 9 | 2 |
@@ -131,7 +137,7 @@ written by `game signature` and committed. taken at d2c7615-dirty.
 | scene/texture | 2992 | 7773 | 2.6 | 556 | 80 |
 | scene/texture/mocks | 125 | 0 | 0.0 | 20 | 4 |
 | scene/texture/testdata | 0 | 0 | - | 78 | 1 |
-| scene/thing | 3776 | 9587 | 2.5 | 225 | 76 |
+| scene/thing | 3840 | 9666 | 2.5 | 228 | 78 |
 | scene/thing/mocks | 111 | 0 | 0.0 | 24 | 4 |
 | scene/thing/testdata | 0 | 0 | - | 2095 | 77 |
 | scene/voxel | 2700 | 4430 | 1.6 | 39 | 35 |
@@ -148,7 +154,7 @@ written by `game signature` and committed. taken at d2c7615-dirty.
 | simulation/internal/metalwave | 316 | 659 | 2.1 | 44 | 10 |
 | simulation/internal/metalwave/mocks | 74 | 0 | 0.0 | 0 | 1 |
 | simulation/optics | 276 | 1099 | 4.0 | 54 | 9 |
-| simulation/spectral | 546 | 2082 | 3.8 | 134 | 13 |
+| simulation/spectral | 631 | 2164 | 3.4 | 138 | 15 |
 | simulation/waves | 372 | 1574 | 4.2 | 86 | 13 |
 | slayerconfig | 663 | 1294 | 2.0 | 15 | 18 |
 | slayerconfig/configtest | 72 | 118 | 1.6 | 14 | 3 |
@@ -160,36 +166,36 @@ written by `game signature` and committed. taken at d2c7615-dirty.
 | trace/extant | 29 | 69 | 2.4 | 14 | 4 |
 | waypoints | 2176 | 5182 | 2.4 | 13 | 21 |
 | waypoints/frame | 1135 | 3387 | 3.0 | 88 | 6 |
-| total | 97789 | 183166 | 1.9 | 40103 | 2203 |
+| total | 109246 | 196818 | 1.8 | 40582 | 2351 |
 
 ## by language
 
 | language | files | lines |
 | --- | ---: | ---: |
-| go | 645 | 97789 |
-| go test | 902 | 183166 |
-| markdown | 130 | 6250 |
+| go | 719 | 109246 |
+| go test | 969 | 196818 |
+| markdown | 136 | 6650 |
 | shell | 17 | 135 |
 | c | 4 | 314 |
-| yaml | 57 | 15895 |
+| yaml | 57 | 15927 |
 | json | 108 | 6883 |
 | game | 20 | 65 |
-| other | 320 | 10561 |
+| other | 321 | 10608 |
 
 ## go tests against go
 
 packages by band.
 
 ```
-fewer           39  ####################################
-about as many   14  #############
-twice           44  ########################################
-five times      12  ###########
+fewer           39  #################################
+about as many   17  ###############
+twice           48  ########################################
+five times      11  ##########
 more             0
 ```
 
 ## totals
 
-lines     go 97789, go test 183166, everything 321058
-files     2203
-packages  109
+lines     go 109246, go test 196818, everything 346646
+files     2351
+packages  115

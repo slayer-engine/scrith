@@ -45,22 +45,72 @@ func CubicWeights(t float64) [CubicTaps]float64 {
 // continuous across sample lines, where the straight-line read's kinks.
 // The field repeats in every direction.
 func (f *Field) Smooth(grid []float64, x, y float64) float64 {
+	place := f.TapsAt(x, y)
+	return place.Of(grid)
+}
+
+// Taps is where cubic convolution reads a field at one place: the samples
+// across and down, and their weights. All of a field's grids are read alike
+// there, so it is worked out once for a place and not once for a grid.
+type Taps struct {
+	// columns are the samples across, and rows the first sample of each
+	// line down.
+	columns, rows [CubicTaps]int
+	across, down  [CubicTaps]float64
+}
+
+// TapsAt is where a field is read for a place in metres.
+func (f *Field) TapsAt(x, y float64) Taps {
 	gx := x / f.Extent * float64(f.N)
 	gy := y / f.Extent * float64(f.N)
 	xFloor, yFloor := math.Floor(gx), math.Floor(gy)
-	across := CubicWeights(gx - xFloor)
-	down := CubicWeights(gy - yFloor)
+	place := Taps{across: CubicWeights(gx - xFloor),
+		down: CubicWeights(gy - yFloor)}
+	for tap := range CubicTaps {
+		place.columns[tap] = wrapped(int(xFloor)+tap-1, f.N)
+		place.rows[tap] = wrapped(int(yFloor)+tap-1, f.N) * f.N
+	}
+	return place
+}
+
+// Of is one of the field's grids read there, as Smooth reads it.
+func (place *Taps) Of(grid []float64) float64 {
 	var total float64
-	for row := range CubicTaps {
-		at := wrapped(int(yFloor)+row-1, f.N) * f.N
+	for row, at := range place.rows {
 		var line float64
-		for column := range CubicTaps {
-			line += across[column] *
-				grid[at+wrapped(int(xFloor)+column-1, f.N)]
+		for column, along := range place.columns {
+			line += place.across[column] * grid[at+along]
 		}
-		total += down[row] * line
+		total += place.down[row] * line
 	}
 	return total
+}
+
+// Leans is how a field's surface lies at a place: how much it climbs in a metre
+// each way, and how its water is stretched there.
+type Leans struct{ SlopeX, SlopeY, StretchXX, StretchXY, StretchYY float64 }
+
+// Leans is each of those of a field there, as Of reads it, all in one pass: they
+// are asked for wherever a sea's slope is.
+func (place *Taps) Leans(f *Field) Leans {
+	var slopeX, slopeY, stretchXX, stretchXY, stretchYY float64
+	for row, at := range place.rows {
+		var x, y, xx, xy, yy float64
+		for column, along := range place.columns {
+			weight, from := place.across[column], at+along
+			x += weight * f.SlopeX[from]
+			y += weight * f.SlopeY[from]
+			xx += weight * f.StretchXX[from]
+			xy += weight * f.StretchXY[from]
+			yy += weight * f.StretchYY[from]
+		}
+		weight := place.down[row]
+		slopeX, slopeY = slopeX+weight*x, slopeY+weight*y
+		stretchXX, stretchXY = stretchXX+weight*xx, stretchXY+weight*xy
+		stretchYY += weight * yy
+	}
+	return Leans{SlopeX: slopeX, SlopeY: slopeY, StretchXX: stretchXX,
+		StretchXY: stretchXY, StretchYY: stretchYY}
 }
 
 // wrapped is index taken into a grid of count samples that repeats.
@@ -128,8 +178,8 @@ func (made *Field) carryRow(f *Field, row int) {
 func (f *Field) source(x, y float64) (px, py float64) {
 	px, py = x, y
 	for range crestRounds {
-		px, py = x-chop*f.Smooth(f.PushX, px, py),
-			y-chop*f.Smooth(f.PushY, px, py)
+		place := f.TapsAt(px, py)
+		px, py = x-chop*place.Of(f.PushX), y-chop*place.Of(f.PushY)
 	}
 	return px, py
 }
@@ -139,17 +189,18 @@ func (f *Field) source(x, y float64) (px, py float64) {
 // resting surface's through the inverse of the carrying's Jacobian, which
 // is symmetric.
 func (made *Field) carry(at int, f *Field, px, py float64) {
-	a := 1 + chop*f.Smooth(f.StretchXX, px, py)
-	b := chop * f.Smooth(f.StretchXY, px, py)
-	d := 1 + chop*f.Smooth(f.StretchYY, px, py)
+	place := f.TapsAt(px, py)
+	a := 1 + chop*place.Of(f.StretchXX)
+	b := chop * place.Of(f.StretchXY)
+	d := 1 + chop*place.Of(f.StretchYY)
 	det := math.Max(a*d-b*b, foldFloor)
 	xx, xy, yy := d/det, -b/det, a/det
-	slopeX, slopeY := f.Smooth(f.SlopeX, px, py), f.Smooth(f.SlopeY, px, py)
-	made.Height[at] = f.Smooth(f.Height, px, py)
+	slopeX, slopeY := place.Of(f.SlopeX), place.Of(f.SlopeY)
+	made.Height[at] = place.Of(f.Height)
 	made.SlopeX[at] = xx*slopeX + xy*slopeY
 	made.SlopeY[at] = xy*slopeX + yy*slopeY
-	made.PushX[at] = chop * f.Smooth(f.PushX, px, py)
-	made.PushY[at] = chop * f.Smooth(f.PushY, px, py)
+	made.PushX[at] = chop * place.Of(f.PushX)
+	made.PushY[at] = chop * place.Of(f.PushY)
 	made.StretchXX[at], made.StretchXY[at], made.StretchYY[at] = 1-xx,
 		-xy, 1-yy
 }

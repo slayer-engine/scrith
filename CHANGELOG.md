@@ -2,7 +2,62 @@
 
 All notable changes to `github.com/slayer-engine/scrith` are recorded here.
 
-## Unreleased
+## scrith v0.2.4 25 dec 2026
+
+The sea and what goes through it: waves raised by a body, foam, spray, wet
+skins, and the light that waves gather. Nothing public was taken away.
+
+- **A body moving through the sea raises waves (`elements/water/wake`).** They
+  are worked out from its faces and its speed and nothing else: `Body.Raise` for
+  one that always went so, `Voyage` for one that turns, leans, dives or changes
+  speed, `Pool` for the rings of one that goes in and out. `Berth` is the room
+  it takes up, where no water stands.
+- **The sea carries bodies (`elements/water/arid`).** `Sea.Crossed` lays them on
+  it with their waves, `Sea.Ridden` floats one on the waves that are there, and
+  `Bounding` throws one off them that goes too fast to lie on every wave. `Past`
+  is the sea at another time, asked for at a few places.
+- **One foam (`elements/water/foam`, `elements/water/whitecap`).** Hulls,
+  splashes, seas over a deck and breaking crests all write how much there is and
+  how old. It opens into lace and goes. A wind has as many whitecaps as were
+  counted at sea.
+- **Water in the air (`elements/water/spray`).** A skin that drives into the sea
+  throws a sheet that tears into strings and drops. Also the roostertail of a
+  propeller half out of the water, the crown and the column of a splash, the
+  plumes of a submarine's vents, and the boil of air let go under water.
+  A steep sea that slaps at a side leaves foam there, and a swell does not.
+  Only a sheet that goes fast through the air has a mist torn off it.
+- **Wet surfaces (`elements/water/wet`).** A body is wet as far up as the sea
+  and its own spray came: a film that runs down in threads and is gone in
+  seconds, and what is matt dark for most of a minute.
+- **Light through the waves (`elements/water/dapple`).** The bright net that
+  waves gather on what is just under the water, and the one they throw up a
+  boat's side, from the surface as it stands and the laws of light alone.
+  `Sea.Dappled` gathers it round each body on a sea. How deep it goes, and how
+  much of it shows, are picked. `Opens` is the window the sky is seen through
+  from under the water.
+- **The sea's own light (`elements/water/arid/oceantex`, `scene/thing`).** A
+  clear medium may send light back up from its depth, and more where it is milky
+  with bubbles, as sea water has been measured to do
+  (`ClearMedium.WithDeepLight`).
+- **How deep, and how much light (`elements/water/arid`).** A sea says how deep
+  a place is in it, how slow light goes there, and what is sheltered from it.
+- **A mesh that moves (`mesh`).** `Mesh.Moved` puts the corners of a mesh
+  somewhere else and keeps its faces and the order of its tree, so a skin that
+  bends isn't made again for each frame. One large character took 5.8 s to make
+  where it had taken 11.1. `SharesOrder` says whether two meshes were moved from
+  one, and `Loose` how much more work the moved tree is for a ray.
+- **Rays spread evenly at any number a side (`film`).** At 3, 5, 6 or 7 rays a
+  side, a line thinner than a pixel was met by none of them or by two. Each ray
+  has a row and a column of the pixel to itself now. Pictures at those numbers
+  change a little, and a renderer with its own copy of these places must take
+  the new ones with it. At 1, 2, 4 and 8 nothing changes.
+- **One row at a time (`simulation/spectral`).** `Line` is a transform of one row
+  in place.
+
+## scrith v0.2.3 20 dec 2026
+
+Warp Slices 2 and 3, Scrooge-native mated assemblies, voxel refinement and
+crease fixes, and compile-checked agent sculpting prompts.
 
 - **Engine alloy materials and mechanical/organic Warp primitives.** Added 7
   engineering alloys, `Volute`/`Impeller` turbomachinery shapes, `PistonBlock`,

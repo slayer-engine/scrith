@@ -63,7 +63,7 @@ func bitsOf(point maths.Vec) [axes]uint64 {
 // placesOf is every corner of every face as a place. Each point a face
 // names is looked up once, by its bits; points no face names are not
 // looked at.
-func placesOf(points []maths.Vec, faces []face) places {
+func placesOf(points []maths.Vec, faces []face, welds *[][pair]place) places {
 	known := make(map[[axes]uint64]place, len(points))
 	named := make([]place, len(points))
 	for i := range named {
@@ -76,8 +76,11 @@ func placesOf(points []maths.Vec, faces []face) places {
 				bits := bitsOf(points[index])
 				found, seen := known[bits]
 				if !seen {
-					found = place(len(known))
-					known[bits] = found
+					known[bits] = index
+					found = place(len(known) - unity)
+				} else {
+					*welds = append(*welds, [pair]place{index, found})
+					found = named[found]
 				}
 				named[index] = found
 			}
@@ -109,8 +112,8 @@ type piece struct {
 // wound is whether the mesh is closed, or why it cannot be made: an
 // edge two faces run the same way, an edge more than two faces share,
 // or a closed piece whose faces turn it inside out.
-func wound(points []maths.Vec, faces []face) (bool, error) {
-	named := placesOf(points, faces)
+func wound(points []maths.Vec, faces []face, welds *[][pair]place) (bool, error) {
+	named := placesOf(points, faces, welds)
 	runs := runners(len(faces))
 	for i := range faces {
 		if err := running(runs, named, points, faces, i); err != nil {

@@ -1,7 +1,8 @@
 # oceantex
 
 rg search terms: sea surface, ocean texture, waves, View, Render, glint, Cox and
-Munk, sea state, SeaState, swell, foam, shore, tide, chlorophyll, sources.yaml
+Munk, sea state, SeaState, swell, foam, shore, tide, chlorophyll, sources.yaml,
+DeepWater, water colour, visibility under water
 
 **What it is.** A CPU reference for drawing the sea from any point of view,
 beach to orbit, from published formulas and measurements. `View` is a picture
@@ -9,6 +10,12 @@ from any camera; `Render` is a square tiling texture from straight above. Waves
 at least as long as a pixel are drawn; shorter ones become roughness that
 widens the sun's glint. Also sea state, swell, foam, shore, tide and water
 colour. Every measured number lives in `sources.yaml` and `limits.yaml`.
+
+`DeepWater` is the colour and clearness of deep sea water for a tracer: how much
+of the light falling on it comes back up, and how much a metre of it takes.
+
+`Glance` is where a sea's surface stands at any time, and `Falling` how hard it
+falls, which is most on the crests that break.
 
 **Where it sits.** Imported by `arid`, `gpu`, `manufacture`, `scene/bay`,
 `scene/hanauma`, `scene/honopu`, `scene/seaside` and `improv/moonlake/ocean`,

@@ -1,0 +1,47 @@
+# the changes game mutants lets by, one per line as NAME :: WHY, the
+# name as the report prints it. a change belongs here only when it
+# makes no difference to anything the package promises; a change a
+# test could tell apart gets the test instead.
+
+# elements/water/dapple: sunlight through the waves.
+elements/water/dapple/bend.go across: math.Abs(way.X) > aslant => math.Abs(way.X) >= aslant :: for a way that lies just so far along the axis either axis does as well
+elements/water/dapple/falls.go falls: light < least => light <= least :: light of just a thousand millionth is no more to be seen than none
+elements/water/dapple/sheet.go squareOf: one, other := water.Climbs(ahead+off[0]*step, across+off[1]*step) => one, other := water.Climbs(ahead-off[0]*step, across+off[1]*step) :: the four places in a square are the same four from either side
+elements/water/dapple/sheet.go squareOf: one, other := water.Climbs(ahead+off[0]*step, across+off[1]*step) => one, other := water.Climbs(ahead+off[0]*step, across-off[1]*step) :: the four places in a square are the same four from either side
+elements/water/dapple/strip.go stripOf: level > least => level >= least :: a way that goes just a thousand millionth along the level may be taken for straight down
+elements/water/dapple/strip.go inside: math.Abs(grows) >= least => math.Abs(grows) > least :: a strip that lies just a thousand millionth off an axis may be taken to lie along it
+elements/water/dapple/strip.go inside: return 1, 0 => return 2, 0 :: what ends before it begins is empty, wherever it begins
+elements/water/dapple/strip.go inside: return math.Inf(-1), math.Inf(1) => return math.Inf(-2), math.Inf(1) :: math.Inf goes by the sign of what it is given
+elements/water/dapple/strip.go inside: return math.Inf(-1), math.Inf(1) => return math.Inf(-1), math.Inf(2) :: math.Inf goes by the sign of what it is given
+elements/water/dapple/window.go Opens: way.Y <= 0 || up <= 0 => way.Y < 0 || up <= 0 :: a look along the level is past the window's edge in any water, and up says so
+
+# elements/water/wet: what water does to a surface it clings to.
+elements/water/wet/look.go On: !(damp > -numbers.Frays-numbers.Soft) => !(damp >= -numbers.Frays-numbers.Soft) :: just there no film and no damp is left, and what a dry place loses is not asked for
+elements/water/wet/look.go Tilted: !(tilted.Dot(from) > numbers.Facing) => !(tilted.Dot(from) >= numbers.Facing) :: Facing is picked, and a top that faces who looks by just that may go either way
+elements/water/wet/reach.go Falls: !(left > 0) => !(left >= 0) :: at the very end it comes down some metres over nought, which is endlessly far too
+elements/water/wet/reach.go Falls: return math.Inf(1) => return math.Inf(2) :: math.Inf goes by the sign of what it is given
+elements/water/wet/reach.go Dry: made[at] = Height{math.Inf(-1), math.Inf(-1)} => made[at] = Height{math.Inf(-2), math.Inf(-1)} :: math.Inf goes by the sign of what it is given
+elements/water/wet/reach.go Dry: made[at] = Height{math.Inf(-1), math.Inf(-1)} => made[at] = Height{math.Inf(-1), math.Inf(-2)} :: math.Inf goes by the sign of what it is given
+elements/water/wet/reach.go Highest: highest := math.Inf(-1) => highest := math.Inf(-2) :: math.Inf goes by the sign of what it is given
+elements/water/wet/reach.go under: return math.Inf(-1), math.Inf(-1) => return math.Inf(-2), math.Inf(-1) :: math.Inf goes by the sign of what it is given
+elements/water/wet/reach.go under: return math.Inf(-1), math.Inf(-1) => return math.Inf(-1), math.Inf(-2) :: math.Inf goes by the sign of what it is given
+
+# elements/water/whitecap: the white a wind makes of a sea.
+elements/water/whitecap/breaker.go newBreaker: !(often > 0 && falls.Often() > often) => !(often > 0 && falls.Often() >= often) :: a band asked to break just as often as its water comes up at all may do so or never
+elements/water/whitecap/breaker.go breaking: over > 0 => over >= 0 :: a sample that falls just so hard as breaks is breaking by nought, and is not white
+elements/water/whitecap/breaker.go sheet: first := last - int(gone*lasts*rate) + 1 => first := last - int(gone*lasts*rate) - 1 :: two moments more are looked back on, and nothing is left of either
+elements/water/whitecap/breaker.go sheet: first := last - int(gone*lasts*rate) + 1 => first := last - int(gone*lasts*rate) + 2 :: the oldest moment leaves less than the least a word of foam holds
+elements/water/whitecap/breaker.go sheet: number < first => number <= first :: a moment that is not kept is found again when it is asked for
+
+# elements/water/foam: foam, its lace and its streaks.
+elements/water/foam/blown.go Seen: layers < least => layers <= least :: a millionth of a layer is no more to be seen than none
+elements/water/foam/blown.go aside: if far == 0 { return 0, 0 } => if far == 0 { } :: the return saves time: nought times what follows is nought
+elements/water/foam/blown.go aside: far == 0 => far == 1 :: the return saves time: nought times what follows is nought, and no sheet has its samples just so far apart that it is read a whole metre aside
+elements/water/foam/blown.go torn: much := streaks.Torn * (1 - math.Min(1, layers/Fullest)) * shownOf(streaks.Wide, width) => much := streaks.Torn * (1 - math.Min(2, layers/Fullest)) * shownOf(streaks.Wide, width) :: no more layers lie at a place than Fullest, but for a last bit of rounding
+elements/water/foam/blown.go torn: if much == 0 { return 1 } => if much == 0 { } :: the return saves time: foam that is torn by nought is all there
+elements/water/foam/blown.go torn: much == 0 => much == 1 :: the return saves time: foam that is torn by nought is all there, and Torn is less than one
+elements/water/foam/foam.go Plus: all > Fullest => all >= Fullest :: at just the fullest each kind is taken once
+elements/water/foam/lace.go Laced: cover < least => cover <= least :: a millionth of the water covered is no more to be seen than none
+elements/water/foam/lace.go pierced: if seen == 0 { shown.Share *= left return } => if seen == 0 { } :: the return saves time: with none of the holes seen the share is what they leave and nothing leans
+elements/water/foam/lace.go web: one, two := math.Inf(1), math.Inf(1) => one, two := math.Inf(2), math.Inf(1) :: math.Inf goes by the sign of what it is given
+elements/water/foam/lace.go web: one, two := math.Inf(1), math.Inf(1) => one, two := math.Inf(1), math.Inf(2) :: math.Inf goes by the sign of what it is given

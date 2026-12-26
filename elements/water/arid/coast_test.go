@@ -164,6 +164,10 @@ func TestCoastJoinsOnlyAlongTheDrawnDiagonal(t *testing.T) {
 func TestShoredSeaIsDryOverAHollow(t *testing.T) {
 	open := fixtureSea(t)
 	shored, _ := ashore(t, open, shaped(7, 7, 10, basinHeight))
+	water := lying{sea: shored}
+	if _, ok := water.Height(30, 30); ok || shored.Sunk(maths.V(30, -5, 30), maths.Up) {
+		t.Fatal("light reaches the dry hollow")
+	}
 	if _, hit := open.Hit(straightDown(30, 30), 0, 100); !hit {
 		t.Fatal("the open sea does not stand over the hollow")
 	}

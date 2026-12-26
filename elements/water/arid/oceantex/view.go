@@ -45,28 +45,11 @@ type surface struct {
 // newSurface builds the sea's patches at a moment, each band carrying the
 // waves too short for the next larger one.
 func newSurface(sea Sea, seconds float64, seed uint64) (*surface, error) {
-	s := &surface{}
-	shortest := 0.0
-	for i, extent := range cascadeExtents {
-		texel := extent / float64(cascadeGrid)
-		// the shortest wave the band carries: the cut's share of the
-		// shortest its grid can hold
-		longest := cascadeCut * math.Pi / texel
-		patch, err := newBand(sea, cascadeGrid, extent, seed+uint64(i),
-			shortest, longest)
-		if err != nil {
-			return nil, err
-		}
-		l := layer{field: patch.At(seconds), texel: texel}
-		l.gotAlong, l.gotAcross = patch.resolved()
-		for _, h := range l.field.Height {
-			l.reach = math.Max(l.reach, math.Abs(h))
-		}
-		s.layers = append(s.layers, l)
-		s.reach += l.reach
-		shortest = longest
+	waves, err := drawWaves(sea, seed)
+	if err != nil {
+		return nil, err
 	}
-	return s, nil
+	return waves.at(seconds), nil
 }
 
 type WaveCascade struct {
@@ -88,18 +71,7 @@ func WaveCascades(sea Sea, seconds float64, seed uint64) ([]WaveCascade, error) 
 	if err != nil {
 		return nil, err
 	}
-	result := make([]WaveCascade, len(seaSurface.layers))
-	for index, layer := range seaSurface.layers {
-		for _, values := range [][]float64{layer.field.Height, layer.field.SlopeX, layer.field.SlopeY, layer.field.PushX, layer.field.PushY, layer.field.StretchXX, layer.field.StretchXY, layer.field.StretchYY} {
-			for _, value := range values {
-				if !finite(value) {
-					return nil, errors.New("oceantex: nonfinite wave field")
-				}
-			}
-		}
-		result[index] = WaveCascade{Field: layer.field, Reach: layer.reach, ResolvedAlong: layer.gotAlong, ResolvedAcross: layer.gotAcross}
-	}
-	return result, nil
+	return seaSurface.cascades()
 }
 
 // share is how much of a layer a pixel shows, given how much sea the

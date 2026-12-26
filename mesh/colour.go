@@ -160,6 +160,7 @@ func (made *Mesh) WithColours(c *VertexColour) (*Mesh, error) {
 		normals: slices.Clone(made.normals),
 		smooth:  made.smooth,
 		closed:  made.closed,
+		welds:   made.origin().welds,
 		box:     made.box,
 	}
 	return copied, nil

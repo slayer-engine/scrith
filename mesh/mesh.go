@@ -85,10 +85,12 @@ type Mesh struct {
 	normals  []maths.Vec
 	smooth   bool
 	closed   bool
+	welds    [][pair]place // duplicate corners and their original representatives
 	tree     tree
 	box      maths.Box
 	treeOnce sync.Once
 	treeMu   sync.RWMutex
+	first    *Mesh // the mesh this was moved from, or nil (see Moved)
 }
 
 // NewWithRestPoints makes a mesh whose faces also name the corresponding
@@ -174,7 +176,7 @@ func build(most int64, corners []maths.Vec, faces [][triangleCorners]int,
 			return nil, err
 		}
 	}
-	closed, err := wound(made.points, made.faces)
+	closed, err := wound(made.points, made.faces, &made.welds)
 	if err != nil {
 		return nil, err
 	}
@@ -335,12 +337,4 @@ func boxOf(points []maths.Vec, faces []face) maths.Box {
 // ensureTree builds the immutable CPU intersection index at first use:
 // a ray or a nearest point asks for it, and so does TreeSize, which the
 // GPU encoder asks to pack this tree's boxes as they are.
-func (made *Mesh) ensureTree() { made.treeOnce.Do(made.growTree) }
-
-// growTree grows the tree under the lock Storage reads it by, or takes it
-// from the shelf (KeepTreesOn).
-func (made *Mesh) growTree() {
-	made.treeMu.Lock()
-	defer made.treeMu.Unlock()
-	made.tree = keptOrGrown(made.points, made.faces, nil)
-}
+func (made *Mesh) ensureTree() { made.growOnce(nil) }

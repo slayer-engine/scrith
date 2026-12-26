@@ -631,6 +631,16 @@ ulloa.slope:
   read: "fetch"
   kind: "sourced"
 
+tracer.lights:
+  values: [610, 550, 465]
+  unit: "nm, in red, green and blue"
+  from: "scrith, scene/thing/clear_medium.go"
+  url: "none"
+  fetched: "2026-12-23"
+  read: "none"
+  kind: "glue"
+  note: "the wavelengths a clear medium's three numbers are read at, so where what a metre of water takes is asked for a tracer. It is that type's own choice and is stated there."
+
 # ---------------------------------------------------------------- the sun
 
 sun.anomaly.epoch:
@@ -914,6 +924,16 @@ view.cascade.cut:
   read: "none"
   kind: "glue"
   note: "each patch carries waves up to this share of the shortest its grid can hold, so its shortest wave has eight samples. Picked: at eight samples a wave a straight-line read keeps 0.95 of a wave's height and cubic convolution (Keys, a = -1/2) 0.99, worked from their frequency responses; at four, 0.81 and 0.94; at two, 0.41 and 0.49. The responses are worked here, not read from the paper"
+
+glance.grid:
+  value: 512
+  unit: "samples a side"
+  from: "none"
+  url: "none"
+  fetched: "2026-12-23"
+  read: "none"
+  kind: "glue"
+  note: "the grid of each band of a Glance, which is asked only where the surface stands, and at many moments. Picked: with view.cascade.cut's quarter a band's shortest wave has four samples, of which cubic convolution keeps 0.94, and every longer wave more; for a quarter of the memory and time of view.cascade.grid"
 
 view.filter.keep:
   value: 1
@@ -1248,6 +1268,18 @@ swell.slope.steps:
   read: "none"
   kind: "glue"
   note: "even steps in the logarithm of frequency in that sum. Picked."
+
+# ------------------------------------------------------- stirring
+
+stirring.share:
+  value: 0.1
+  unit: "share of the wind sea's root mean square orbital speed"
+  from: "none"
+  url: "none"
+  fetched: "2026-12-23"
+  read: "none"
+  kind: "glue"
+  note: "how fast the eddies of a sea's topmost water turn, which is how fast a wave that a boat has made is worn down as it trails: a wave of wave number k fades at the rate of k times this speed. Picked by eye: in 8 m/s of wind, half-metre waves are gone some ten metres behind a yacht and her long stern waves trail for hundreds, as photographs from the air show. No measurement was read."
 
 # ------------------------------------------------------- crests and breaking
 

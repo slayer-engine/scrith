@@ -195,6 +195,67 @@ func TestWithinIsPlaceInFinePixels(t *testing.T) {
 	}
 }
 
+// strataOf is how many rows, columns and squares of a side the rays of a
+// pixel start in under the box, and how far their mean is from the middle.
+func strataOf(side int) (rows, columns, squares int, off float64) {
+	row, column, square := map[int]bool{}, map[int]bool{}, map[int]bool{}
+	count := side * side
+	for y := range side {
+		for x := range side {
+			across, down := film.Within(x, y, side, boxRamp)
+			right := (float64(x) + .5 + across) / float64(side)
+			below := (float64(y) + .5 + down) / float64(side)
+			row[int(below*float64(count))] = true
+			column[int(right*float64(count))] = true
+			square[int(below*float64(side))*side+
+				int(right*float64(side))] = true
+			off += right + below - 1
+		}
+	}
+	return len(row), len(column), len(square), math.Abs(off)
+}
+
+// TestAnyGridOfRaysIsEven
+//
+//	tests: Within
+//	behaviour: at any number of rays a side, each ray has a row, a column and a square of the pixel to itself
+//	added: 2026-12-24
+//
+// Where the side is not a power of two their mean is the pixel's middle.
+func TestAnyGridOfRaysIsEven(t *testing.T) {
+	for side := 2; side <= 12; side++ {
+		count := side * side
+		rows, columns, squares, off := strataOf(side)
+		if rows != count || columns != count || squares != count {
+			t.Errorf("%d a side start in %d rows, %d columns and %d "+
+				"squares, want %d of each", side, rows, columns,
+				squares, count)
+		}
+		if side&(side-1) != 0 && off > 1e-9 {
+			t.Errorf("%d a side have their mean %g off the middle",
+				side, off)
+		}
+	}
+}
+
+// TestTheSequencesFirstNineAreNotEven
+//
+//	tests: Place
+//	behaviour: the first nine sequence points leave some pixel rows empty
+//	anti-test of: TestAnyGridOfRaysIsEven
+//	added: 2026-12-24
+func TestTheSequencesFirstNineAreNotEven(t *testing.T) {
+	const nine = 9
+	rows := map[int]bool{}
+	for index := range nine {
+		_, down := film.Place(index, nine, boxRamp)
+		rows[int((down+.5)*nine)] = true
+	}
+	if len(rows) == nine {
+		t.Error("nine points of the sequence start in nine rows")
+	}
+}
+
 // TestAStratumHalvesWithTheCount
 //
 //	tests: Stratum
