@@ -22,7 +22,7 @@ Check what Warp provides today versus later slices before designing a part:
   trims), and hard/smooth booleans (`Union`, `Difference`, `Intersection`,
   `Smooth*`).
 - **Available now (Slice 3 & Assemblies):** checked bilinear `CoonsShell`
-  with UV `Groove` / `SlotArray` cuts, `MateFrame` and `Assembly` implementing
+  with UV `Groove` / `SlotArray` cuts, `MateFrame` and `SolidGroup` implementing
   `scrooge.Node`, built-in `CheckEnvelope` and `ProbeSeat` verification, and
   voxel contouring (`SurfaceField`).
 - **Deferred (later slices):** periodic impeller solids, constrained

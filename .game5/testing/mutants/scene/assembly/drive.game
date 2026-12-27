@@ -1,0 +1,1 @@
+Pulse.At CONDITIONALS_BOUNDARY: if math.Abs(phase) < half { => if math.Abs(phase) <= half { :: at exactly half the width the lift is nought either way: 1 + cos(pi) is 0

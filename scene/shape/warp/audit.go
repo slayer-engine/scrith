@@ -17,16 +17,16 @@ var (
 	ErrInvalidAuditConfig = errors.New("warp: invalid audit configuration")
 )
 
-// Bounds returns the conservative world-space bounding box of the assembly.
-func (assembly *Assembly) Bounds() maths.Box {
-	return assembly.aggregate.Box
+// Bounds returns the conservative world-space bounding box of the group.
+func (group *SolidGroup) Bounds() maths.Box {
+	return group.aggregate.Box
 }
 
 // PartsIn returns every flattened leaf PlacedPart whose world-space bounding
 // box overlaps area. Callers pair this with assess.Finding.Region.Area to
 // inspect and refine the exact part(s) implicated by a spatial finding.
-func (assembly *Assembly) PartsIn(area maths.Box) []PlacedPart {
-	all := assembly.Parts()
+func (group *SolidGroup) PartsIn(area maths.Box) []PlacedPart {
+	all := group.Parts()
 	var hit []PlacedPart
 	for _, p := range all {
 		if assess.BoxOverlaps(transformBox(p.Solid.Bounds(), p.Space), area) {
@@ -37,8 +37,8 @@ func (assembly *Assembly) PartsIn(area maths.Box) []PlacedPart {
 }
 
 // Part returns the flattened leaf PlacedPart matching path, if present.
-func (assembly *Assembly) Part(path string) (PlacedPart, bool) {
-	for _, p := range assembly.Parts() {
+func (group *SolidGroup) Part(path string) (PlacedPart, bool) {
+	for _, p := range group.Parts() {
 		if p.Path == path {
 			return p, true
 		}
@@ -46,30 +46,30 @@ func (assembly *Assembly) Part(path string) (PlacedPart, bool) {
 	return PlacedPart{}, false
 }
 
-// Subject adapts the assembly to the shared scrith/assess.Subject interface
+// Subject adapts the group to the shared scrith/assess.Subject interface
 // while preserving its scrooge.Node implementation for LOD criteria.
-func (assembly *Assembly) Subject() assess.Subject {
-	return assemblySubject{assembly: assembly}
+func (group *SolidGroup) Subject() assess.Subject {
+	return groupSubject{group: group}
 }
 
-// Assess runs suite against the assembly using its shared assess.Subject view.
-func (assembly *Assembly) Assess(ctx context.Context, suite assess.Suite) (assess.Report, error) {
-	return suite.Assess(ctx, assembly.Subject())
+// Assess runs suite against the group using its shared assess.Subject view.
+func (group *SolidGroup) Assess(ctx context.Context, suite assess.Suite) (assess.Report, error) {
+	return suite.Assess(ctx, group.Subject())
 }
 
-type assemblySubject struct {
-	assembly *Assembly
+type groupSubject struct {
+	group *SolidGroup
 }
 
-// Name returns the wrapped assembly's identifier.
-func (s assemblySubject) Name() string { return s.assembly.Name() }
+// Name returns the wrapped group's identifier.
+func (s groupSubject) Name() string { return s.group.Name() }
 
-// Bounds returns the wrapped assembly's conservative bounding box.
-func (s assemblySubject) Bounds() maths.Box { return s.assembly.Bounds() }
+// Bounds returns the wrapped group's conservative bounding box.
+func (s groupSubject) Bounds() maths.Box { return s.group.Bounds() }
 
 // Parts returns all flattened leaf parts as assess.PartRef records.
-func (s assemblySubject) Parts() []assess.PartRef {
-	placed := s.assembly.Parts()
+func (s groupSubject) Parts() []assess.PartRef {
+	placed := s.group.Parts()
 	out := make([]assess.PartRef, len(placed))
 	for i, p := range placed {
 		out[i] = placedToRef(p)
@@ -78,8 +78,8 @@ func (s assemblySubject) Parts() []assess.PartRef {
 }
 
 // PartsIn returns all leaf parts overlapping area as assess.PartRef records.
-func (s assemblySubject) PartsIn(area maths.Box) []assess.PartRef {
-	placed := s.assembly.PartsIn(area)
+func (s groupSubject) PartsIn(area maths.Box) []assess.PartRef {
+	placed := s.group.PartsIn(area)
 	out := make([]assess.PartRef, len(placed))
 	for i, p := range placed {
 		out[i] = placedToRef(p)
@@ -88,25 +88,25 @@ func (s assemblySubject) PartsIn(area maths.Box) []assess.PartRef {
 }
 
 // Part looks up one leaf part by path as an assess.PartRef record.
-func (s assemblySubject) Part(path string) (assess.PartRef, bool) {
-	p, ok := s.assembly.Part(path)
+func (s groupSubject) Part(path string) (assess.PartRef, bool) {
+	p, ok := s.group.Part(path)
 	if !ok {
 		return assess.PartRef{}, false
 	}
 	return placedToRef(p), true
 }
 
-// Aggregate forwards the wrapped assembly's Scrooge aggregate.
-func (s assemblySubject) Aggregate() scrooge.Aggregate { return s.assembly.Aggregate() }
+// Aggregate forwards the wrapped group's Scrooge aggregate.
+func (s groupSubject) Aggregate() scrooge.Aggregate { return s.group.Aggregate() }
 
-// Coverage forwards the wrapped assembly's Scrooge coverage estimate.
-func (s assemblySubject) Coverage(cell float64) float64 {
-	return s.assembly.Coverage(cell)
+// Coverage forwards the wrapped group's Scrooge coverage estimate.
+func (s groupSubject) Coverage(cell float64) float64 {
+	return s.group.Coverage(cell)
 }
 
-// Detail forwards the wrapped assembly's Scrooge detail expansion.
-func (s assemblySubject) Detail(at scrooge.Footprint) iter.Seq[scrooge.Node] {
-	return s.assembly.Detail(at)
+// Detail forwards the wrapped group's Scrooge detail expansion.
+func (s groupSubject) Detail(at scrooge.Footprint) iter.Seq[scrooge.Node] {
+	return s.group.Detail(at)
 }
 
 // placedToRef converts a PlacedPart into a generic assess.PartRef.
@@ -343,7 +343,7 @@ func deepestOverlap(a, b PlacedPart, inter maths.Box, maxOverlapM float64) (floa
 
 // EnvelopeCriterion returns an assess.Criterion verifying that targetPath fits
 // inside containerPath's bounding box expanded by marginM on every axis.
-// Because it inspects Subject.Part bounds, it works across warp assemblies,
+// Because it inspects Subject.Part bounds, it works across warp groups,
 // manufactory machines, and rigs alike.
 func EnvelopeCriterion(containerPath, targetPath string, marginM float64) (assess.Criterion, error) {
 	if containerPath == "" || targetPath == "" {
@@ -366,7 +366,7 @@ func EnvelopeCriterion(containerPath, targetPath string, marginM float64) (asses
 				PartPath: missing,
 				Region:   assess.Region{Area: subj.Bounds(), Focus: boxCenter(subj.Bounds())},
 				Message:  fmt.Sprintf("envelope check could not find part %q", missing),
-				Hint:     "verify part path matches Assembly.Parts() or add the missing sub-assembly",
+				Hint:     "verify part path matches SolidGroup.Parts() or add the missing sub-group",
 			}}, nil
 		}
 
@@ -450,7 +450,7 @@ func SeatOpennessCriterion(probes []SeatProbeSpec) (assess.Criterion, error) {
 					PartPath: probe.PartPath,
 					Region:   assess.Region{Area: subj.Bounds(), Focus: boxCenter(subj.Bounds())},
 					Message:  fmt.Sprintf("seat probe %q could not find part %q", probe.Name, probe.PartPath),
-					Hint:     "verify part path matches Assembly.Parts() or add the missing host part",
+					Hint:     "verify part path matches SolidGroup.Parts() or add the missing host part",
 				})
 				continue
 			}
@@ -502,7 +502,7 @@ func FrugalLODCriterion() assess.Criterion {
 					PartPath: subj.Name(),
 					Region:   assess.Region{Area: box, Focus: center},
 					Message:  fmt.Sprintf("Scrooge LOD invariant failed: %v", err),
-					Hint:     "decompose oversized geometry into mated sub-assemblies with conservative bounds and nonnegative grain",
+					Hint:     "decompose oversized geometry into mated sub-groups with conservative bounds and nonnegative grain",
 				}}, nil
 			}
 		}

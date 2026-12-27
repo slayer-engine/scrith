@@ -93,7 +93,7 @@ func verifyPromptSymbols(doc string, exports map[string]bool) []string {
 
 // TestSculptingPromptsMatchExportedWarpSymbols
 //
-//	tests: NewCoonsShell, NewProfileSweep, NewTube, NewAssembly, ProbeSeat, CheckEnvelope
+//	tests: NewCoonsShell, NewProfileSweep, NewTube, NewSolidGroup, ProbeSeat, CheckEnvelope
 //	behaviour: every warp symbol cited in doc/sculpting-prompts.md matches a live exported declaration
 //	added: 2026-12-12
 func TestSculptingPromptsMatchExportedWarpSymbols(t *testing.T) {
@@ -113,7 +113,7 @@ func TestSculptingPromptsMatchExportedWarpSymbols(t *testing.T) {
 
 // TestPromptSymbolCheckerCatchesDriftedWarpName
 //
-//	tests: NewCoonsShell, NewProfileSweep, NewTube, NewAssembly, ProbeSeat, CheckEnvelope
+//	tests: NewCoonsShell, NewProfileSweep, NewTube, NewSolidGroup, ProbeSeat, CheckEnvelope
 //	behaviour: a prompt citing a nonexistent warp symbol is flagged as drifted by the symbol checker
 //	anti-test of: TestSculptingPromptsMatchExportedWarpSymbols
 //	added: 2026-12-12

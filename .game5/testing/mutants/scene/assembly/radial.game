@@ -1,0 +1,3 @@
+RadialLinkage.Pins BRANCH_IF: if joint.ArticulationM == 0 { return crank, masterWrist } => if joint.ArticulationM == 0 { _ = 0 } :: with a master head of no radius the general sum gives the same two pins; the short way only saves the work
+RadialLinkage.Pins INTEGER_DECREMENT: if joint.ArticulationM == 0 { => if joint.ArticulationM == -1 { :: with a master head of no radius the general sum gives the same two pins; the short way only saves the work
+RadialLinkage.Pins INTEGER_INCREMENT: if joint.ArticulationM == 0 { => if joint.ArticulationM == 1 { :: with a master head of no radius the general sum gives the same two pins; the short way only saves the work

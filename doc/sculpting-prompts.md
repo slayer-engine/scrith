@@ -13,7 +13,7 @@ co-designed with the prompts that drive them. Every `warp.*` symbol referenced
 in this document is compile-checked against package `scene/shape/warp` by
 `TestSculptingPromptsMatchExportedWarpSymbols` so prompts and code stay in lockstep.
 
-## Core Principle: Assemblies + Scrooge Instead of Monolithic Grids
+## Core Principle: Groups + Scrooge Instead of Monolithic Grids
 
 Do not cram an entire multi-metre vehicle or machine plus millimetre-scale
 hardware (panel shutlines, cooling gills, tail-lamp sockets, tapered wheel
@@ -24,13 +24,13 @@ smear sharp creases across lattice cells.
 Instead, decompose by **mate points**:
 
 - **Model:** a top-level host object (e.g., vehicle chassis and primary body shell).
-- **Assembly:** any multi-component sub-unit that mates onto a host object via
+- **SolidGroup:** any multi-component sub-unit that mates onto a host object via
   explicit `warp.MateFrame` attachment frames (wheel+brake, tail-lamp socket
   stack, headlamp housing, pedestal spoiler, louvered quarter panel, exhaust).
-- **Scrooge LOD (`scrith/maths/strategies/scrooge`):** wrap assemblies in
-  `warp.NewAssembly`, which implements `scrooge.Node`. Distant camera footprints
+- **Scrooge LOD (`scrith/maths/strategies/scrooge`):** wrap groups in
+  `warp.NewSolidGroup`, which implements `scrooge.Node`. Distant camera footprints
   pay only for the coarse `Aggregate()`, while hero close-ups expand lazily
-  into full sub-assembly detail.
+  into full sub-group detail.
 
 ## Capability-to-Prompt Matrix
 
@@ -43,9 +43,9 @@ Instead, decompose by **mate points**:
 | Crowned exterior panels, flying buttresses, wrap-around lamps | `warp.NewCoonsShell`, `warp.ShellInward`, `warp.ShellOutward`, `warp.ShellCentered` | `warp.ErrCornerMismatch`, `warp.ErrPatchFold`, `warp.ErrInvalidShell` |
 | Crisp 2.5 mm shutlines, angled quarter cooling gills, engine deck louvers | `warp.Groove`, `warp.SlotArray` (on `warp.CoonsShellSpec`) | `warp.ErrInvalidGroove`; evaluated in patch UV with zero voxel stair-stepping |
 | Explicit local fascia/axle attachment frames | `warp.NewMateFrame`, `warp.IdentityMate` | `warp.ErrInvalidMate` |
-| Hierarchical mated sub-assemblies with Scrooge LOD | `warp.NewAssembly`, `warp.AssemblySpec`, `warp.PartSpec` | `scrooge.Frugal` contract at near and far footprints |
+| Hierarchical mated sub-groups with Scrooge LOD | `warp.NewSolidGroup`, `warp.SolidGroupSpec`, `warp.PartSpec` | `scrooge.Frugal` contract at near and far footprints |
 | Automated socket/bore/protrusion verification | `warp.ProbeSeat`, `warp.CheckEnvelope` | `warp.ErrEnvelopeExceeded`, `warp.SeatReport.OK` |
-| Non-fatal spatial linting & recursive refinement | `warp.SharpExteriorEdgeCriterion`, `warp.SeamOverlapCriterion`, `warp.EnvelopeCriterion`, `warp.SeatOpennessCriterion`, `warp.FrugalLODCriterion`, `Assembly.PartsIn`, `Assembly.Assess` | Shared `scrith/assess.Report` + `Report.Delta` proving improvement |
+| Non-fatal spatial linting & recursive refinement | `warp.SharpExteriorEdgeCriterion`, `warp.SeamOverlapCriterion`, `warp.EnvelopeCriterion`, `warp.SeatOpennessCriterion`, `warp.FrugalLODCriterion`, `SolidGroup.PartsIn`, `SolidGroup.Assess` | Shared `scrith/assess.Report` + `Report.Delta` proving improvement |
 | Crisp creases on contoured scalar fields | `voxel.FieldFinish` (`CreaseAngle` > 0) | Safe refinement cancels degenerate splits automatically |
 
 ## Non-Fatal Spatial Linting & Recursive Refinement (`scrith/assess`)
@@ -58,12 +58,12 @@ oversized monolithic parts — are audited non-fatally through `scrith/assess`:
 1. Build a family `assess.Suite` (`manufactory/assess.VehicleCoachworkSuite`,
    `TurbomachinerySuite`, `RigSuite`, or `MechanicalSuite`), all returning the
    same `scrith/assess.Report` and `scrith/assess.Finding` types.
-2. Run `report, err := assembly.Assess(ctx, suite)`. For each finding, slice
-   the implicated parts via `assembly.PartsIn(f.Region.Area)` (and render a
+2. Run `report, err := group.Assess(ctx, suite)`. For each finding, slice
+   the implicated parts via `group.PartsIn(f.Region.Area)` (and render a
    close-up centred on `f.Region.Focus` when inspecting visuals).
 3. Follow each finding's self-describing `Hint` (for example, wrapping sharp
    joined sheets into `warp.NewSmoothUnion` or splitting an oversized monolith
-   into mated sub-assemblies for Scrooge LOD), re-run `suite.AssessPass`, and
+   into mated sub-groups for Scrooge LOD), re-run `suite.AssessPass`, and
    verify `report.Delta(prev).Improved()`.
 
 ---
@@ -90,7 +90,7 @@ deliberate deviation up front.
 
 2. Decompose into mated assemblies (treat limits as architecture signals):
    - Hitting the voxel triangle cap or `manufactory.part-oversized` advisory is
-     a signal to split into smaller mated sub-assemblies (`warp.NewAssembly` +
+     a signal to split into smaller mated sub-groups (`warp.NewSolidGroup` +
      `warp.MateFrame`) so Scrooge LOD budgets each detail area independently —
      never coarsen resolution until detail vanishes.
    - Real stamped vehicles and machined parts rarely have 0 mm razor edges; even
@@ -108,7 +108,7 @@ deliberate deviation up front.
    - Run the family `assess.Suite` (`warp.SharpExteriorEdgeCriterion`,
      `warp.SeamOverlapCriterion`, `warp.EnvelopeCriterion`,
      `warp.SeatOpennessCriterion`, `warp.FrugalLODCriterion`). Inspect every
-     finding with `Assembly.PartsIn(f.Region.Area)`, refine, and confirm
+     finding with `SolidGroup.PartsIn(f.Region.Area)`, refine, and confirm
      `report.Delta(prev).Improved()` before moving on.
    - Pass 1 (Naked clay + glossy reflection strip): render 6 fixed orthographic
      and 3/4 views plus 1 close-up in matte clay AND dark gloss under an
@@ -137,7 +137,7 @@ Author <ASSEMBLY_NAME> in its own local frame centered on its mounting datum
    every profiled blade or raked finisher with `warp.NewProfileSweep`, and every
    double-curved outer cover or louvered panel with `warp.NewCoonsShell` and
    `warp.SlotArray`.
-2. Wrap the component hierarchy in `warp.NewAssembly` with accurate `Albedo`,
+2. Wrap the component hierarchy in `warp.NewSolidGroup` with accurate `Albedo`,
    `Emission`, and `Grain` metadata on each `warp.PartSpec`.
 3. Prove fit before mating:
    - `warp.CheckEnvelope` against the host pocket or tire-sidewall bounding box.

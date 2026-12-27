@@ -2,6 +2,21 @@
 
 All notable changes to `github.com/slayer-engine/scrith` are recorded here.
 
+## scrith v0.2.6 27 dec 2026
+
+One word for each way of putting parts together. `warp.Assembly` has a new name,
+so code that uses it has to change.
+
+- **How parts hang together and move (`scene/assembly`).** It comes down from
+  manufactory. A `Mount` is a place on a part, a `Mate` says that two meet, and
+  an `Assembly` is parts hung on mounts. `Spin`, `SliderCrank`, `RadialLinkage`
+  and `Pulse` move them, and `CheckReference` measures whether each pin is in its
+  bore. There a mount was an attachment, and an assembly was a node.
+- **`warp.Assembly` is `warp.SolidGroup`.** It is a named group of solids, as
+  `shape.MeshGroup` is of meshes. `NewAssembly` is `NewSolidGroup`,
+  `AssemblySpec` is `SolidGroupSpec`, and `ErrEmptyAssembly` is `ErrEmptyGroup`.
+  What it does is as it was.
+
 ## scrith v0.2.5 26 dec 2026
 
 The way to the graphics processor (`metal`) is quicker to start and says more

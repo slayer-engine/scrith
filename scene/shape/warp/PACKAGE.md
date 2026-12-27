@@ -2,14 +2,14 @@
 
 rg search terms: warp, Curve, Knot, Frame, Sweep, Tube, ProfileSweep,
 RoundedRect, CoonsShell, Groove, SlotArray, SmoothUnion, SmoothDifference,
-SmoothIntersection, MateFrame, Assembly, CheckEnvelope, ProbeSeat,
+SmoothIntersection, MateFrame, SolidGroup, CheckEnvelope, ProbeSeat,
 SharpExteriorEdgeCriterion, SeamOverlapCriterion, EnvelopeCriterion,
 SeatOpennessCriterion, FrugalLODCriterion, Solid, SurfaceField, scrooge, assess
 
 **What it is.** Checked local-space parametric and implicit geometry on one
 representation, feeding `scrith/scene/shape` tracing, `scrith/scene/voxel`
 contouring (`voxel.SurfaceField`), and `scrith/maths/strategies/scrooge`
-assembly level-of-detail (`Assembly`).
+group level-of-detail (`SolidGroup`).
 
 **Where it sits.** Imported by geometry recipes and stage adapters in
 `manufactory` and `slayer`. Leans on `maths`, `maths/strategies/scrooge`,
@@ -22,10 +22,10 @@ assembly level-of-detail (`Assembly`).
 `profile_sweep.go` for `ProfileSweep` and `RoundedRect`.
 
 See `csg.go` and `smooth_csg.go` for hard and smooth booleans; `coons.go` for
-`CoonsShell`, `Groove` and `SlotArray`; `assembly.go` for `MateFrame`,
-`Assembly` (`scrooge.Node`), `CheckEnvelope` and `ProbeSeat`.
+`CoonsShell`, `Groove` and `SlotArray`; `solid_group.go` for `MateFrame`,
+`SolidGroup` (`scrooge.Node`), `CheckEnvelope` and `ProbeSeat`.
 
-See `audit.go` for `Assembly.Subject`, `Assembly.PartsIn`, `Assembly.Assess`,
+See `audit.go` for `SolidGroup.Subject`, `SolidGroup.PartsIn`, `SolidGroup.Assess`,
 and shared `scrith/assess.Criterion` builders. For agent playbooks, see
 [sculpting prompts](../../../doc/sculpting-prompts.md),
 [creating new assets](../../../doc/warp-authoring.md) and
@@ -112,7 +112,7 @@ Implementation thresholds labeled as picked (not physical measurements):
     booleans (`Union`, `Difference`, `Intersection`, `Smooth*`).
   - **Tested in Slice 3 and Assemblies:** Checked bilinear `CoonsShell`
     (`ShellCentered`, `ShellInward`, `ShellOutward`, Coons 1967 MAC-TR-41) with
-    UV-space `Groove` and `SlotArray` cuts, `MateFrame` and `Assembly`
+    UV-space `Groove` and `SlotArray` cuts, `MateFrame` and `SolidGroup`
     implementing `scrooge.Node`, built-in `CheckEnvelope` and `ProbeSeat`
     sculpting checks, CPU tracing, and `voxel.SurfaceField` contouring.
   - **Deferred to later slices:** Periodic impeller solids, constrained

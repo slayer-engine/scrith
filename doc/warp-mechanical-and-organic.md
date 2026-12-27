@@ -19,7 +19,7 @@ Every Warp primitive satisfies `Solid` and `shape.Shape`:
   `voxel.SurfaceField` contouring converge reliably without overstepping.
 - **Exact outward normals** via both `Normal(p)` and unperturbed
   `GeometricNormal(p)`.
-- **Mated frames (`MateFrame` / `Assembly`)** so sub-parts attach to named
+- **Mated frames (`MateFrame` / `SolidGroup`)** so sub-parts attach to named
   anchors instead of hand-tuned offsets.
 
 ## Sculpting organic bodywork and ducts

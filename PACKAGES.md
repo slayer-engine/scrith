@@ -71,6 +71,8 @@ A guide to package responsibilities and boundaries in
 
 ## Scene primitives
 
+- **[scene/assembly](scene/assembly/PACKAGE.md):** parts hung on mounts, the
+  joints that move them, and whether each pin fits its bore.
 - **[scene/thing](scene/thing/PACKAGE.md):** scene objects, materials,
   finishes, lights, volumes, nested motions and geometry census.
 - **[scene/medium](scene/medium/PACKAGE.md):** participating density fields

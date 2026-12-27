@@ -11,7 +11,7 @@ open passages, sampled wall thickness, overhang fraction, bed contact and
 oriented build-envelope fit without modifying any input mesh.
 
 **Where it sits.** Imports `maths` and `mesh`. Used by `repair`,
-`assets/oakland`, `manufactory/gadgets/assembly` and `slayer/door`.
+`assets/oakland`, `manufactory/assess` and `slayer/door`.
 Geometry-changing operations live separately in `repair`.
 
 **Start reading at.** `profile.go` for `PrinterEnvelope`, `MaterialSpec`,

@@ -8,7 +8,7 @@ breaking silhouettes, ports, material slots or byte-stability contracts.
 
 | Goal | Strategy | When to use |
 |---|---|---|
-| Add pipes, conduits, ducts, rails, collars or ribs to an existing object | **Augment** with `warp.Sweep`, `warp.Tube` or `warp.NewAssembly` | Existing hull or frame is sound and needs mated hollow, tapered or curved sub-assemblies. |
+| Add pipes, conduits, ducts, rails, collars or ribs to an existing object | **Augment** with `warp.Sweep`, `warp.Tube` or `warp.NewSolidGroup` | Existing hull or frame is sound and needs mated hollow, tapered or curved sub-assemblies. |
 | Cut a true bore, port, vent or recess into an existing shape | **Carve** with `warp.FromShape` + `warp.NewDifference` / `warp.NewSmoothDifference` | Existing `shape.Shape` has a valid signed distance and needs a real cavity or filleted recess. |
 | Replace an approximate loft, noisy carved field or stair-stepped gills | **Migrate** one sub-part to `warp.CoonsShell` (+ `Groove`/`SlotArray`) or `warp.ProfileSweep` | Legacy geometry blurs sharp creases, hits monolithic voxel ceilings, or lacks crisp shutlines. |
 

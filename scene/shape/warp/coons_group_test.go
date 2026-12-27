@@ -300,13 +300,13 @@ func TestCoonsShellRefusesBadCornersFoldsThicknessAndGrooves(t *testing.T) {
 	}
 }
 
-// TestAssemblyMatesPartsPassesScroogeFrugalAndVerifiesSeats
+// TestSolidGroupMatesPartsPassesScroogeFrugalAndVerifiesSeats
 //
-//	tests: NewMateFrame, IdentityMate, NewAssembly, Assembly.Detail, Assembly.Parts, CheckEnvelope, ProbeSeat
-//	behaviour: mated assemblies pass scrooge.Frugal at near and far footprints and verify seats
+//	tests: NewMateFrame, IdentityMate, NewSolidGroup, SolidGroup.Detail, SolidGroup.Parts, CheckEnvelope, ProbeSeat
+//	behaviour: mated groups pass scrooge.Frugal at near and far footprints and verify seats
 //	added: 2026-12-12
-func TestAssemblyMatesPartsPassesScroogeFrugalAndVerifiesSeats(t *testing.T) {
-	// Build a tail-lamp sub-assembly (hollow bezel + ruby annulus) and mate it to a quarter assembly.
+func TestSolidGroupMatesPartsPassesScroogeFrugalAndVerifiesSeats(t *testing.T) {
+	// Build a tail-lamp sub-group (hollow bezel + ruby annulus) and mate it to a quarter group.
 	bezel, err := NewTube(TubeSpec{
 		Start: maths.V(0, 0, -0.04), End: maths.V(0, 0, 0), Up: maths.Up,
 		StartRadius: 0.09, InnerStartRadius: 0.075, Ends: OpenEnds,
@@ -337,7 +337,7 @@ func TestAssemblyMatesPartsPassesScroogeFrugalAndVerifiesSeats(t *testing.T) {
 		t.Fatal("MateFrame ToWorld/ToLocal round-trip mismatch")
 	}
 
-	lampSub, err := NewAssembly(AssemblySpec{
+	lampSub, err := NewSolidGroup(SolidGroupSpec{
 		Name: "tail-lamp",
 		Parts: []PartSpec{
 			{Name: "bezel", Mate: mBezel, Solid: bezel, Albedo: maths.Grey(0.05), Grain: 0.02},
@@ -348,7 +348,7 @@ func TestAssemblyMatesPartsPassesScroogeFrugalAndVerifiesSeats(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Mate two tail lamps onto a rear-quarter assembly at raked fascia normals.
+	// Mate two tail lamps onto a rear-quarter group at raked fascia normals.
 	mOuter, err := NewMateFrame("rear-outer-lamp", maths.V(0.69, 0.68, 2.1),
 		maths.V(0.2, 0, 1), maths.Up, 0.002)
 	if err != nil {
@@ -359,7 +359,7 @@ func TestAssemblyMatesPartsPassesScroogeFrugalAndVerifiesSeats(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	quarter, err := NewAssembly(AssemblySpec{
+	quarter, err := NewSolidGroup(SolidGroupSpec{
 		Name: "r32-rear-quarter",
 		Parts: []PartSpec{
 			{Name: "outer-lamp", Mate: mOuter, Sub: lampSub},
@@ -373,9 +373,9 @@ func TestAssemblyMatesPartsPassesScroogeFrugalAndVerifiesSeats(t *testing.T) {
 		t.Fatalf("Name = %q", quarter.Name())
 	}
 
-	// Verify 3-level nesting too so placedAssemblyNode recursion is covered.
+	// Verify 3-level nesting too so placedGroupNode recursion is covered.
 	mRoot, _ := IdentityMate("car-origin")
-	car, err := NewAssembly(AssemblySpec{
+	car, err := NewSolidGroup(SolidGroupSpec{
 		Name: "r32-car",
 		Parts: []PartSpec{
 			{Name: "rear-quarter", Mate: mRoot, Sub: quarter},
@@ -427,7 +427,7 @@ func TestAssemblyMatesPartsPassesScroogeFrugalAndVerifiesSeats(t *testing.T) {
 	}
 	for child := range car.Detail(nearFP) {
 		for range child.Detail(farFP) {
-			t.Fatal("distant placedAssemblyNode yielded detail")
+			t.Fatal("distant placedGroupNode yielded detail")
 		}
 		for grand := range child.Detail(nearFP) {
 			for range grand.Detail(nearFP) {
@@ -436,7 +436,7 @@ func TestAssemblyMatesPartsPassesScroogeFrugalAndVerifiesSeats(t *testing.T) {
 			break
 		}
 	}
-	// Coverage edge cases on Assembly.
+	// Coverage edge cases on SolidGroup.
 	if car.Coverage(0) != 0 || car.Coverage(0.01) != 0.5 || !(car.Coverage(10) > 0 && car.Coverage(10) < 0.5) {
 		t.Fatalf("unexpected Coverage values: 0->%g, 0.01->%g, 10->%g",
 			car.Coverage(0), car.Coverage(0.01), car.Coverage(10))
@@ -452,13 +452,13 @@ func TestAssemblyMatesPartsPassesScroogeFrugalAndVerifiesSeats(t *testing.T) {
 	}
 }
 
-// TestAssemblyAndVerificationRefuseInvalidInputs
+// TestSolidGroupAndVerificationRefuseInvalidInputs
 //
-//	tests: NewMateFrame, NewAssembly, CheckEnvelope, ProbeSeat
-//	behaviour: invalid mate frames, assemblies, envelope overshoots, and proud seats fail clearly
-//	anti-test of: TestAssemblyMatesPartsPassesScroogeFrugalAndVerifiesSeats
+//	tests: NewMateFrame, NewSolidGroup, CheckEnvelope, ProbeSeat
+//	behaviour: invalid mate frames, groups, envelope overshoots, and proud seats fail clearly
+//	anti-test of: TestSolidGroupMatesPartsPassesScroogeFrugalAndVerifiesSeats
 //	added: 2026-12-12
-func TestAssemblyAndVerificationRefuseInvalidInputs(t *testing.T) {
+func TestSolidGroupAndVerificationRefuseInvalidInputs(t *testing.T) {
 	if _, err := NewMateFrame("", maths.Vec{}, maths.ZAxis, maths.Up, 0); !errors.Is(err, ErrInvalidMate) {
 		t.Fatalf("empty name err = %v", err)
 	}
@@ -483,57 +483,57 @@ func TestAssemblyAndVerificationRefuseInvalidInputs(t *testing.T) {
 		StartRadius: 0.09, InnerStartRadius: 0.075, Ends: OpenEnds,
 	})
 	m, _ := IdentityMate("seat")
-	sub, _ := NewAssembly(AssemblySpec{
+	sub, _ := NewSolidGroup(SolidGroupSpec{
 		Name:  "sub",
 		Parts: []PartSpec{{Name: "a", Mate: m, Solid: bezel}},
 	})
 
-	if _, err := NewAssembly(AssemblySpec{Parts: []PartSpec{{Name: "a", Mate: m, Solid: bezel}}}); !errors.Is(err, ErrInvalidPart) {
-		t.Fatalf("empty assembly name err = %v", err)
+	if _, err := NewSolidGroup(SolidGroupSpec{Parts: []PartSpec{{Name: "a", Mate: m, Solid: bezel}}}); !errors.Is(err, ErrInvalidPart) {
+		t.Fatalf("empty group name err = %v", err)
 	}
-	if _, err := NewAssembly(AssemblySpec{Name: "empty"}); !errors.Is(err, ErrEmptyAssembly) {
+	if _, err := NewSolidGroup(SolidGroupSpec{Name: "empty"}); !errors.Is(err, ErrEmptyGroup) {
 		t.Fatalf("empty parts err = %v", err)
 	}
-	if _, err := NewAssembly(AssemblySpec{Name: "x", Parts: []PartSpec{{Mate: m, Solid: bezel}}}); !errors.Is(err, ErrInvalidPart) {
+	if _, err := NewSolidGroup(SolidGroupSpec{Name: "x", Parts: []PartSpec{{Mate: m, Solid: bezel}}}); !errors.Is(err, ErrInvalidPart) {
 		t.Fatalf("empty part name err = %v", err)
 	}
-	if _, err := NewAssembly(AssemblySpec{Name: "x", Parts: []PartSpec{
+	if _, err := NewSolidGroup(SolidGroupSpec{Name: "x", Parts: []PartSpec{
 		{Name: "dup", Mate: m, Solid: bezel},
 		{Name: "dup", Mate: m, Solid: bezel},
 	}}); !errors.Is(err, ErrDuplicatePart) {
 		t.Fatalf("dup part err = %v", err)
 	}
-	if _, err := NewAssembly(AssemblySpec{Name: "x", Parts: []PartSpec{
+	if _, err := NewSolidGroup(SolidGroupSpec{Name: "x", Parts: []PartSpec{
 		{Name: "both", Mate: m, Solid: bezel, Sub: sub},
 	}}); !errors.Is(err, ErrInvalidPart) {
 		t.Fatalf("both solid and sub err = %v", err)
 	}
-	if _, err := NewAssembly(AssemblySpec{Name: "x", Parts: []PartSpec{
+	if _, err := NewSolidGroup(SolidGroupSpec{Name: "x", Parts: []PartSpec{
 		{Name: "badmate", Mate: MateFrame{Name: "bad"}, Solid: bezel},
 	}}); !errors.Is(err, ErrInvalidMate) {
 		t.Fatalf("invalid mate err = %v", err)
 	}
-	if _, err := NewAssembly(AssemblySpec{Name: "x", Parts: []PartSpec{
+	if _, err := NewSolidGroup(SolidGroupSpec{Name: "x", Parts: []PartSpec{
 		{Name: "emptymate", Mate: MateFrame{}, Solid: bezel},
 	}}); !errors.Is(err, ErrInvalidMate) {
 		t.Fatalf("empty mate err = %v", err)
 	}
 	// Zero-size child exercises minGrain == +Inf fallback to 0.
 	pointSolid, _ := FromShape(shape.Sphere{}, "pt")
-	pointAsm, err := NewAssembly(AssemblySpec{
+	pointAsm, err := NewSolidGroup(SolidGroupSpec{
 		Name:  "point-asm",
 		Parts: []PartSpec{{Name: "pt", Mate: m, Solid: pointSolid}},
 	})
 	if err != nil || pointAsm.Aggregate().Grain != 0 {
-		t.Fatalf("zero-size assembly = (%v, %v), want grain 0", pointAsm, err)
+		t.Fatalf("zero-size group = (%v, %v), want grain 0", pointAsm, err)
 	}
-	if _, err := NewAssembly(AssemblySpec{Name: "x", Parts: []PartSpec{
+	if _, err := NewSolidGroup(SolidGroupSpec{Name: "x", Parts: []PartSpec{
 		{Name: "neggrain", Mate: m, Solid: bezel, Grain: -0.1},
 	}}); !errors.Is(err, ErrInvalidPart) {
 		t.Fatalf("neg grain err = %v", err)
 	}
 	// Zero-size box exercises zero-size Coverage paths.
-	zeroSolid := &Assembly{name: "z", aggregate: scrooge.Aggregate{Box: maths.Box{}}}
+	zeroSolid := &SolidGroup{name: "z", aggregate: scrooge.Aggregate{Box: maths.Box{}}}
 	if zeroSolid.Coverage(1) != 0 || (leafNode{}).Coverage(1) != 0 {
 		t.Fatal("zero-size node Coverage should be 0")
 	}

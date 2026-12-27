@@ -10,17 +10,17 @@ import (
 	"github.com/slayer-engine/scrith/maths/strategies/scrooge"
 )
 
-// Assembly, MateFrame, and sculpting verification refusals.
+// SolidGroup, MateFrame, and sculpting verification refusals.
 var (
 	ErrInvalidMate      = errors.New("warp: invalid mate frame")
-	ErrEmptyAssembly    = errors.New("warp: assembly requires at least one part")
-	ErrInvalidPart      = errors.New("warp: assembly part requires a name and either a solid or sub-assembly")
-	ErrDuplicatePart    = errors.New("warp: duplicate part name in assembly")
+	ErrEmptyGroup       = errors.New("warp: group requires at least one part")
+	ErrInvalidPart      = errors.New("warp: group part requires a name and either a solid or sub-group")
+	ErrDuplicatePart    = errors.New("warp: duplicate part name in group")
 	ErrEnvelopeExceeded = errors.New("warp: solid exceeds allowed envelope")
 )
 
 // MateFrame declares a checked local attachment point and right-handed basis
-// where a sub-assembly (wheel, tail lamp, spoiler, gill panel) mates to a
+// where a sub-group (wheel, tail lamp, spoiler, gill panel) mates to a
 // larger host object. Axes.Z is the outward mounting normal (e.g., fascia
 // normal or axle outward axis), Axes.Y is local up, and Axes.X = Y cross Z.
 type MateFrame struct {
@@ -101,27 +101,27 @@ func (mate MateFrame) valid() bool {
 		math.Abs(y.Dot(z)) < eps && math.Abs(z.Dot(x)) < eps
 }
 
-// PartSpec describes one leaf solid or nested sub-assembly mated inside an
-// Assembly. Set exactly one of Solid or Sub.
+// PartSpec describes one leaf solid or nested sub-group mated inside an
+// SolidGroup. Set exactly one of Solid or Sub.
 type PartSpec struct {
 	Name     string
 	Mate     MateFrame
 	Solid    Solid
-	Sub      *Assembly
+	Sub      *SolidGroup
 	Albedo   maths.Light
 	Emission maths.Light
 	Grain    float64 // optional explicit Scrooge detail scale in metres
 }
 
-// AssemblySpec declares a hierarchical multi-component assembly with defined
+// SolidGroupSpec declares a hierarchical multi-component group with defined
 // mate points and Scrooge level-of-detail metadata.
-type AssemblySpec struct {
+type SolidGroupSpec struct {
 	Name  string
 	Parts []PartSpec
 }
 
 // PlacedPart is one leaf Solid with its composed rigid placement in the root
-// assembly's coordinate frame.
+// group's coordinate frame.
 type PlacedPart struct {
 	Path  string
 	Mate  MateFrame
@@ -129,36 +129,36 @@ type PlacedPart struct {
 	Solid Solid
 }
 
-type assemblyChild struct {
+type groupChild struct {
 	name      string
 	mate      MateFrame
 	solid     Solid
-	sub       *Assembly
+	sub       *SolidGroup
 	worldBox  maths.Box
 	aggregate scrooge.Aggregate
 }
 
-// Assembly is a checked multi-component object whose parts mate at explicit
+// SolidGroup is a checked multi-component object whose parts mate at explicit
 // MateFrames and implement scrooge.Node so distant views pay only for the
-// coarse aggregate while close-ups resolve intricate sub-assemblies lazily.
-type Assembly struct {
+// coarse aggregate while close-ups resolve intricate sub-groups lazily.
+type SolidGroup struct {
 	name      string
-	children  []assemblyChild
+	children  []groupChild
 	aggregate scrooge.Aggregate
 }
 
-// NewAssembly validates part names, mate frames, and geometry, computing exact
+// NewSolidGroup validates part names, mate frames, and geometry, computing exact
 // conservative Scrooge aggregate bounds, albedo, summed emission, and grain.
-func NewAssembly(spec AssemblySpec) (*Assembly, error) {
+func NewSolidGroup(spec SolidGroupSpec) (*SolidGroup, error) {
 	if spec.Name == "" {
-		return nil, fmt.Errorf("%w: assembly name is required", ErrInvalidPart)
+		return nil, fmt.Errorf("%w: group name is required", ErrInvalidPart)
 	}
 	if len(spec.Parts) == 0 {
-		return nil, fmt.Errorf("%w %q", ErrEmptyAssembly, spec.Name)
+		return nil, fmt.Errorf("%w %q", ErrEmptyGroup, spec.Name)
 	}
 
 	seen := make(map[string]struct{}, len(spec.Parts))
-	children := make([]assemblyChild, 0, len(spec.Parts))
+	children := make([]groupChild, 0, len(spec.Parts))
 	var overall maths.Box
 	var sumEmission maths.Light
 	var sumAlbedo maths.Light
@@ -197,7 +197,7 @@ func NewAssembly(spec AssemblySpec) (*Assembly, error) {
 				Emission: part.Emission,
 				Grain:    0, // leaf node has no finer layer under it
 			}
-			children = append(children, assemblyChild{
+			children = append(children, groupChild{
 				name:      part.Name,
 				mate:      part.Mate,
 				solid:     part.Solid,
@@ -213,7 +213,7 @@ func NewAssembly(spec AssemblySpec) (*Assembly, error) {
 				Emission: subAgg.Emission,
 				Grain:    subAgg.Grain,
 			}
-			children = append(children, assemblyChild{
+			children = append(children, groupChild{
 				name:      part.Name,
 				mate:      part.Mate,
 				sub:       part.Sub,
@@ -249,7 +249,7 @@ func NewAssembly(spec AssemblySpec) (*Assembly, error) {
 		minGrain = 0
 	}
 
-	return &Assembly{
+	return &SolidGroup{
 		name:     spec.Name,
 		children: children,
 		aggregate: scrooge.Aggregate{
@@ -261,50 +261,50 @@ func NewAssembly(spec AssemblySpec) (*Assembly, error) {
 	}, nil
 }
 
-// Name returns the assembly's identifier.
-func (assembly *Assembly) Name() string { return assembly.name }
+// Name returns the group's identifier.
+func (group *SolidGroup) Name() string { return group.name }
 
 // Aggregate implements scrooge.Node: conservative box, summed emission,
 // area-weighted mean albedo, and finest next-layer grain without building
 // lower geometry.
-func (assembly *Assembly) Aggregate() scrooge.Aggregate {
-	return assembly.aggregate
+func (group *SolidGroup) Aggregate() scrooge.Aggregate {
+	return group.aggregate
 }
 
 // Coverage implements scrooge.Node with a conservative underestimate in [0, 1]
-// so visible sub-assemblies are never falsely culled.
-func (assembly *Assembly) Coverage(cell float64) float64 {
+// so visible sub-groups are never falsely culled.
+func (group *SolidGroup) Coverage(cell float64) float64 {
 	if !finiteNumber(cell) || !(cell > 0) {
 		return 0
 	}
-	size := assembly.aggregate.Size()
+	size := group.aggregate.Size()
 	if !(size > 0) {
 		return 0
 	}
 	ratio := size / cell
 	if ratio >= 1 {
-		return 0.5 // conservative lower bound for an arbitrary hollow/open assembly
+		return 0.5 // conservative lower bound for an arbitrary hollow/open group
 	}
 	return 0.5 * ratio * ratio
 }
 
 // Detail implements scrooge.Node: yields immediate child nodes only when the
-// requested footprint is fine enough to resolve this assembly (keeping
+// requested footprint is fine enough to resolve this group (keeping
 // scrooge.Frugal satisfied at every camera distance).
-func (assembly *Assembly) Detail(at scrooge.Footprint) iter.Seq[scrooge.Node] {
+func (group *SolidGroup) Detail(at scrooge.Footprint) iter.Seq[scrooge.Node] {
 	return func(yield func(scrooge.Node) bool) {
-		width := at.WidthAt(at.Nearest(assembly.aggregate.Box))
-		if width > assembly.aggregate.Size() {
+		width := at.WidthAt(at.Nearest(group.aggregate.Box))
+		if width > group.aggregate.Size() {
 			return
 		}
-		for i := range assembly.children {
-			child := &assembly.children[i]
+		for i := range group.children {
+			child := &group.children[i]
 			var node scrooge.Node
 			if child.sub != nil {
-				node = placedAssemblyNode{
-					assembly: child.sub,
-					space:    child.mate.Subspace(),
-					agg:      child.aggregate,
+				node = placedGroupNode{
+					group: child.sub,
+					space: child.mate.Subspace(),
+					agg:   child.aggregate,
 				}
 			} else {
 				node = leafNode{agg: child.aggregate}
@@ -316,24 +316,24 @@ func (assembly *Assembly) Detail(at scrooge.Footprint) iter.Seq[scrooge.Node] {
 	}
 }
 
-// placedAssemblyNode adapts a mated sub-Assembly into the parent's world frame
-// for Scrooge traversal without mutating the reusable sub-Assembly.
-type placedAssemblyNode struct {
-	assembly *Assembly
-	space    maths.Subspace
-	agg      scrooge.Aggregate
+// placedGroupNode adapts a mated sub-SolidGroup into the parent's world frame
+// for Scrooge traversal without mutating the reusable sub-SolidGroup.
+type placedGroupNode struct {
+	group *SolidGroup
+	space maths.Subspace
+	agg   scrooge.Aggregate
 }
 
-// Aggregate returns the transformed conservative aggregate of the placed sub-assembly.
-func (n placedAssemblyNode) Aggregate() scrooge.Aggregate { return n.agg }
+// Aggregate returns the transformed conservative aggregate of the placed sub-group.
+func (n placedGroupNode) Aggregate() scrooge.Aggregate { return n.agg }
 
-// Coverage delegates conservative cell coverage to the wrapped sub-assembly.
-func (n placedAssemblyNode) Coverage(cell float64) float64 {
-	return n.assembly.Coverage(cell)
+// Coverage delegates conservative cell coverage to the wrapped sub-group.
+func (n placedGroupNode) Coverage(cell float64) float64 {
+	return n.group.Coverage(cell)
 }
 
-// Detail expands the placed sub-assembly in host coordinates when resolved by at.
-func (n placedAssemblyNode) Detail(at scrooge.Footprint) iter.Seq[scrooge.Node] {
+// Detail expands the placed sub-group in host coordinates when resolved by at.
+func (n placedGroupNode) Detail(at scrooge.Footprint) iter.Seq[scrooge.Node] {
 	return func(yield func(scrooge.Node) bool) {
 		width := at.WidthAt(at.Nearest(n.agg.Box))
 		if width > n.agg.Size() {
@@ -345,7 +345,7 @@ func (n placedAssemblyNode) Detail(at scrooge.Footprint) iter.Seq[scrooge.Node] 
 			Width:  at.Width,
 			Spread: at.Spread,
 		}
-		for child := range n.assembly.Detail(localFootprint) {
+		for child := range n.group.Detail(localFootprint) {
 			cAgg := child.Aggregate()
 			worldAgg := scrooge.Aggregate{
 				Box:      transformBox(cAgg.Box, n.space),
@@ -353,11 +353,11 @@ func (n placedAssemblyNode) Detail(at scrooge.Footprint) iter.Seq[scrooge.Node] 
 				Albedo:   cAgg.Albedo,
 				Grain:    cAgg.Grain,
 			}
-			if sub, ok := child.(placedAssemblyNode); ok {
-				if !yield(placedAssemblyNode{
-					assembly: sub.assembly,
-					space:    composeSubspace(n.space, sub.space),
-					agg:      worldAgg,
+			if sub, ok := child.(placedGroupNode); ok {
+				if !yield(placedGroupNode{
+					group: sub.group,
+					space: composeSubspace(n.space, sub.space),
+					agg:   worldAgg,
 				}) {
 					return
 				}
@@ -400,18 +400,18 @@ func (n leafNode) Detail(scrooge.Footprint) iter.Seq[scrooge.Node] {
 }
 
 // Parts recursively flattens all leaf Solids with their composed world-space
-// placements relative to the root assembly.
-func (assembly *Assembly) Parts() []PlacedPart {
+// placements relative to the root group.
+func (group *SolidGroup) Parts() []PlacedPart {
 	var out []PlacedPart
-	assembly.collectParts("", maths.Local(), &out)
+	group.collectParts("", maths.Local(), &out)
 	return out
 }
 
-// collectParts walks nested sub-assemblies and appends flattened leaf placements.
-func (assembly *Assembly) collectParts(prefix string, parent maths.Subspace,
+// collectParts walks nested sub-groups and appends flattened leaf placements.
+func (group *SolidGroup) collectParts(prefix string, parent maths.Subspace,
 	out *[]PlacedPart) {
-	for i := range assembly.children {
-		child := &assembly.children[i]
+	for i := range group.children {
+		child := &group.children[i]
 		path := child.name
 		if prefix != "" {
 			path = prefix + "/" + child.name
@@ -547,7 +547,7 @@ func ProbeSeat(solid Solid, frame MateFrame, wallRadius, depth float64) SeatRepo
 }
 
 var (
-	_ scrooge.Node = (*Assembly)(nil)
-	_ scrooge.Node = placedAssemblyNode{}
+	_ scrooge.Node = (*SolidGroup)(nil)
+	_ scrooge.Node = placedGroupNode{}
 	_ scrooge.Node = leafNode{}
 )

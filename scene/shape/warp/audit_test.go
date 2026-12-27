@@ -65,17 +65,17 @@ func (b brokenScroogeSubject) Detail(scrooge.Footprint) iter.Seq[scrooge.Node] {
 	}
 }
 
-// TestAssemblySpatialLookupFindsImplicatedPart
+// TestSolidGroupSpatialLookupFindsImplicatedPart
 //
-//	tests: Assembly.Bounds, Assembly.PartsIn, Assembly.Part, Assembly.Subject, Assembly.Assess
+//	tests: SolidGroup.Bounds, SolidGroup.PartsIn, SolidGroup.Part, SolidGroup.Subject, SolidGroup.Assess
 //	behaviour: PartsIn returns only parts overlapping a finding region and Part looks up exact paths
 //	added: 2026-12-12
-func TestAssemblySpatialLookupFindsImplicatedPart(t *testing.T) {
+func TestSolidGroupSpatialLookupFindsImplicatedPart(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	left := mockSphereSolid(ctrl, maths.V(-1, 0, 0), 0.1)
 	right := mockSphereSolid(ctrl, maths.V(1, 0, 0), 0.1)
 	mate, _ := warp.IdentityMate("root")
-	asm, err := warp.NewAssembly(warp.AssemblySpec{
+	asm, err := warp.NewSolidGroup(warp.SolidGroupSpec{
 		Name: "pair",
 		Parts: []warp.PartSpec{
 			{Name: "left", Mate: mate, Solid: left},
@@ -83,10 +83,10 @@ func TestAssemblySpatialLookupFindsImplicatedPart(t *testing.T) {
 		},
 	})
 	if err != nil {
-		t.Fatalf("NewAssembly failed: %v", err)
+		t.Fatalf("NewSolidGroup failed: %v", err)
 	}
 	if asm.Bounds().Min.X > -1.0 || asm.Bounds().Max.X < 1.0 {
-		t.Fatalf("unexpected assembly bounds %v", asm.Bounds())
+		t.Fatalf("unexpected group bounds %v", asm.Bounds())
 	}
 	leftRegion := assess.PointRegion(maths.V(-1, 0, 0), 0.05).Area
 	hits := asm.PartsIn(leftRegion)
@@ -107,21 +107,21 @@ func TestAssemblySpatialLookupFindsImplicatedPart(t *testing.T) {
 	}
 }
 
-// TestAssemblySpatialLookupReturnsEmptyForDistantAreaAndMissingPath
+// TestSolidGroupSpatialLookupReturnsEmptyForDistantAreaAndMissingPath
 //
-//	tests: Assembly.PartsIn, Assembly.Part, Assembly.Subject
+//	tests: SolidGroup.PartsIn, SolidGroup.Part, SolidGroup.Subject
 //	behaviour: distant bounding boxes return zero parts and unknown paths return not found
-//	anti-test of: TestAssemblySpatialLookupFindsImplicatedPart
+//	anti-test of: TestSolidGroupSpatialLookupFindsImplicatedPart
 //	added: 2026-12-12
-func TestAssemblySpatialLookupReturnsEmptyForDistantAreaAndMissingPath(t *testing.T) {
+func TestSolidGroupSpatialLookupReturnsEmptyForDistantAreaAndMissingPath(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mate, _ := warp.IdentityMate("root")
-	asm, err := warp.NewAssembly(warp.AssemblySpec{
+	asm, err := warp.NewSolidGroup(warp.SolidGroupSpec{
 		Name:  "single",
 		Parts: []warp.PartSpec{{Name: "ball", Mate: mate, Solid: mockSphereSolid(ctrl, maths.Vec{}, 0.1)}},
 	})
 	if err != nil {
-		t.Fatalf("NewAssembly failed: %v", err)
+		t.Fatalf("NewSolidGroup failed: %v", err)
 	}
 	far := maths.Box{Min: maths.V(10, 10, 10), Max: maths.V(11, 11, 11)}
 	if got := asm.PartsIn(far); len(got) != 0 {
@@ -137,13 +137,13 @@ func TestAssemblySpatialLookupReturnsEmptyForDistantAreaAndMissingPath(t *testin
 
 // TestSharpExteriorEdgeCriterionPassesSmoothSurface
 //
-//	tests: SharpExteriorEdgeCriterion, Assembly.Assess
+//	tests: SharpExteriorEdgeCriterion, SolidGroup.Assess
 //	behaviour: a curved exterior surface with bend radius above the minimum reports zero findings
 //	added: 2026-12-12
 func TestSharpExteriorEdgeCriterionPassesSmoothSurface(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mate, _ := warp.IdentityMate("root")
-	asm, err := warp.NewAssembly(warp.AssemblySpec{
+	asm, err := warp.NewSolidGroup(warp.SolidGroupSpec{
 		Name: "smooth-body",
 		Parts: []warp.PartSpec{
 			{Name: "dome", Mate: mate, Solid: mockSphereSolid(ctrl, maths.Vec{}, 0.08)},
@@ -151,7 +151,7 @@ func TestSharpExteriorEdgeCriterionPassesSmoothSurface(t *testing.T) {
 		},
 	})
 	if err != nil {
-		t.Fatalf("NewAssembly failed: %v", err)
+		t.Fatalf("NewSolidGroup failed: %v", err)
 	}
 	crit, err := warp.SharpExteriorEdgeCriterion(0.005, assess.SeverityWarning)
 	if err != nil {
@@ -213,7 +213,7 @@ func TestSharpExteriorEdgeCriterionFlagsSharpCreaseAndRefusesInvalidRadius(t *te
 	halfSolid.EXPECT().Surface(gomock.Any()).Return(warp.SurfaceSample{Normal: maths.Up}).AnyTimes()
 
 	mate, _ := warp.IdentityMate("root")
-	asm, err := warp.NewAssembly(warp.AssemblySpec{
+	asm, err := warp.NewSolidGroup(warp.SolidGroupSpec{
 		Name: "boxy-car",
 		Parts: []warp.PartSpec{
 			{Name: "sharp-fender", Mate: mate, Solid: sharpTube},
@@ -221,7 +221,7 @@ func TestSharpExteriorEdgeCriterionFlagsSharpCreaseAndRefusesInvalidRadius(t *te
 		},
 	})
 	if err != nil {
-		t.Fatalf("NewAssembly failed: %v", err)
+		t.Fatalf("NewSolidGroup failed: %v", err)
 	}
 	crit, err := warp.SharpExteriorEdgeCriterion(0.01, assess.SeverityWarning)
 	if err != nil {
@@ -257,7 +257,7 @@ func TestSeamOverlapCriterionPassesSeparatedParts(t *testing.T) {
 	sA := mockSphereSolid(ctrl, maths.V(0, 0, 0), 0.1)
 	sB := mockSphereSolid(ctrl, maths.V(0.18, 0.18, 0), 0.1)
 	sC := mockSphereSolid(ctrl, maths.V(2, 0, 0), 0.1)
-	asm, err := warp.NewAssembly(warp.AssemblySpec{
+	asm, err := warp.NewSolidGroup(warp.SolidGroupSpec{
 		Name: "clean-seams",
 		Parts: []warp.PartSpec{
 			{Name: "a", Mate: mate, Solid: sA},
@@ -266,7 +266,7 @@ func TestSeamOverlapCriterionPassesSeparatedParts(t *testing.T) {
 		},
 	})
 	if err != nil {
-		t.Fatalf("NewAssembly failed: %v", err)
+		t.Fatalf("NewSolidGroup failed: %v", err)
 	}
 	crit, err := warp.SeamOverlapCriterion(0.002, assess.SeverityWarning)
 	if err != nil {
@@ -302,7 +302,7 @@ func TestSeamOverlapCriterionFlagsInterpenetrationAndRefusesNegativeLimit(t *tes
 	}
 	ctrl := gomock.NewController(t)
 	mate, _ := warp.IdentityMate("root")
-	asm, err := warp.NewAssembly(warp.AssemblySpec{
+	asm, err := warp.NewSolidGroup(warp.SolidGroupSpec{
 		Name: "clashing",
 		Parts: []warp.PartSpec{
 			{Name: "panel-a", Mate: mate, Solid: mockSphereSolid(ctrl, maths.V(0, 0, 0), 0.1)},
@@ -310,7 +310,7 @@ func TestSeamOverlapCriterionFlagsInterpenetrationAndRefusesNegativeLimit(t *tes
 		},
 	})
 	if err != nil {
-		t.Fatalf("NewAssembly failed: %v", err)
+		t.Fatalf("NewSolidGroup failed: %v", err)
 	}
 	crit, err := warp.SeamOverlapCriterion(0.002, assess.SeverityViolation)
 	if err != nil {
@@ -338,7 +338,7 @@ func TestSeamOverlapCriterionFlagsInterpenetrationAndRefusesNegativeLimit(t *tes
 func TestEnvelopeCriterionPassesContainedPart(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mate, _ := warp.IdentityMate("root")
-	asm, err := warp.NewAssembly(warp.AssemblySpec{
+	asm, err := warp.NewSolidGroup(warp.SolidGroupSpec{
 		Name: "wheel",
 		Parts: []warp.PartSpec{
 			{Name: "tire", Mate: mate, Solid: mockSphereSolid(ctrl, maths.Vec{}, 0.3)},
@@ -346,7 +346,7 @@ func TestEnvelopeCriterionPassesContainedPart(t *testing.T) {
 		},
 	})
 	if err != nil {
-		t.Fatalf("NewAssembly failed: %v", err)
+		t.Fatalf("NewSolidGroup failed: %v", err)
 	}
 	crit, err := warp.EnvelopeCriterion("tire", "spoke", 0.001)
 	if err != nil {
@@ -374,7 +374,7 @@ func TestEnvelopeCriterionFlagsProtrusionMissingPartsAndBadConfig(t *testing.T) 
 	}
 	ctrl := gomock.NewController(t)
 	mate, _ := warp.IdentityMate("root")
-	asm, err := warp.NewAssembly(warp.AssemblySpec{
+	asm, err := warp.NewSolidGroup(warp.SolidGroupSpec{
 		Name: "proud-wheel",
 		Parts: []warp.PartSpec{
 			{Name: "tire", Mate: mate, Solid: mockSphereSolid(ctrl, maths.Vec{}, 0.2)},
@@ -382,7 +382,7 @@ func TestEnvelopeCriterionFlagsProtrusionMissingPartsAndBadConfig(t *testing.T) 
 		},
 	})
 	if err != nil {
-		t.Fatalf("NewAssembly failed: %v", err)
+		t.Fatalf("NewSolidGroup failed: %v", err)
 	}
 	crit, _ := warp.EnvelopeCriterion("tire", "spoke", 0)
 	missingContainer, _ := warp.EnvelopeCriterion("no-tire", "spoke", 0)
@@ -417,12 +417,12 @@ func TestSeatOpennessCriterionPassesOpenSocket(t *testing.T) {
 		t.Fatalf("NewTube failed: %v", err)
 	}
 	mate, _ := warp.IdentityMate("lamp-seat")
-	asm, err := warp.NewAssembly(warp.AssemblySpec{
+	asm, err := warp.NewSolidGroup(warp.SolidGroupSpec{
 		Name:  "rear-lamp",
 		Parts: []warp.PartSpec{{Name: "housing", Mate: mate, Solid: socket}},
 	})
 	if err != nil {
-		t.Fatalf("NewAssembly failed: %v", err)
+		t.Fatalf("NewSolidGroup failed: %v", err)
 	}
 	crit, err := warp.SeatOpennessCriterion([]warp.SeatProbeSpec{{
 		Name:       "tail-lens",
@@ -474,12 +474,12 @@ func TestSeatOpennessCriterionFlagsBlockedSocketMissingPartAndBadSpec(t *testing
 		t.Fatalf("NewTube failed: %v", err)
 	}
 	mate, _ := warp.IdentityMate("lamp-seat")
-	asm, err := warp.NewAssembly(warp.AssemblySpec{
+	asm, err := warp.NewSolidGroup(warp.SolidGroupSpec{
 		Name:  "rear-lamp",
 		Parts: []warp.PartSpec{{Name: "housing", Mate: mate, Solid: plugged}},
 	})
 	if err != nil {
-		t.Fatalf("NewAssembly failed: %v", err)
+		t.Fatalf("NewSolidGroup failed: %v", err)
 	}
 	crit, err := warp.SeatOpennessCriterion([]warp.SeatProbeSpec{
 		{Name: "plugged", PartPath: "housing", Frame: mate, WallRadius: 0.032, Depth: 0.04},
@@ -498,28 +498,28 @@ func TestSeatOpennessCriterionFlagsBlockedSocketMissingPartAndBadSpec(t *testing
 	}
 }
 
-// TestFrugalLODCriterionPassesCheckedAssembly
+// TestFrugalLODCriterionPassesCheckedSolidGroup
 //
-//	tests: FrugalLODCriterion, Assembly.Subject
-//	behaviour: a valid warp.Assembly passes Scrooge LOD verification with zero findings
+//	tests: FrugalLODCriterion, SolidGroup.Subject
+//	behaviour: a valid warp.SolidGroup passes Scrooge LOD verification with zero findings
 //	added: 2026-12-12
-func TestFrugalLODCriterionPassesCheckedAssembly(t *testing.T) {
+func TestFrugalLODCriterionPassesCheckedSolidGroup(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mate, _ := warp.IdentityMate("root")
-	asm, err := warp.NewAssembly(warp.AssemblySpec{
+	asm, err := warp.NewSolidGroup(warp.SolidGroupSpec{
 		Name:  "frugal-asm",
 		Parts: []warp.PartSpec{{Name: "core", Mate: mate, Solid: mockSphereSolid(ctrl, maths.Vec{}, 0.2)}},
 	})
 	if err != nil {
-		t.Fatalf("NewAssembly failed: %v", err)
+		t.Fatalf("NewSolidGroup failed: %v", err)
 	}
 	suite, _ := assess.NewSuite("vehicle-coachwork", warp.FrugalLODCriterion())
 	rep, err := asm.Assess(context.Background(), suite)
 	if err != nil || !rep.OK() {
-		t.Fatalf("expected valid assembly to pass FrugalLODCriterion, got (%+v, %v)", rep.Findings(), err)
+		t.Fatalf("expected valid group to pass FrugalLODCriterion, got (%+v, %v)", rep.Findings(), err)
 	}
 	if cov := asm.Subject().(scrooge.Node).Coverage(0.1); cov <= 0 {
-		t.Fatalf("expected positive Coverage on Assembly.Subject(), got %g", cov)
+		t.Fatalf("expected positive Coverage on SolidGroup.Subject(), got %g", cov)
 	}
 	// Non-scrooge Subject is skipped cleanly.
 	plain := assessmocks.NewMockSubject(ctrl)
@@ -534,7 +534,7 @@ func TestFrugalLODCriterionPassesCheckedAssembly(t *testing.T) {
 //
 //	tests: FrugalLODCriterion
 //	behaviour: a Subject whose scrooge.Node violates Frugal invariants reports a warp.lod-not-frugal violation
-//	anti-test of: TestFrugalLODCriterionPassesCheckedAssembly
+//	anti-test of: TestFrugalLODCriterionPassesCheckedSolidGroup
 //	added: 2026-12-12
 func TestFrugalLODCriterionFlagsBrokenScroogeNode(t *testing.T) {
 	ctrl := gomock.NewController(t)
