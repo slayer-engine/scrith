@@ -1,6 +1,6 @@
 fingerprint 2
-commit 4fba9fe3114065377d98115844b19c791ac1de0c
-tree b068a2789b6c0ba715f1c0f4e2e73a13b8c8de4c
+commit a90d3e0621310da64131c541ad9c0f955b60c670
+tree 7c80368315bc406575da2fde1d8fa96afb7e5e1f
 dirty false
 package assess code 1146 tests 467 statements 406 covered 197 coverage 48.5 declared 16 packages-passed 1
 package assess/mocks code 166 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
@@ -30,8 +30,8 @@ package elements/earth/weather/mocks code 169 tests 0 statements 0 covered 0 cov
 package elements/earth/weathering code 2235 tests 3249 statements 695 covered 695 coverage 100.0 declared 123 packages-passed 1
 package elements/fire/embers code 406 tests 1501 statements 124 covered 124 coverage 100.0 declared 47 packages-passed 1
 package elements/fire/firefront code 184 tests 576 statements 77 covered 77 coverage 100.0 declared 17 packages-passed 1
-package elements/fire/flame code 1244 tests 3234 statements 377 covered 377 coverage 100.0 declared 109 packages-passed 1
-package elements/fire/fuelbed code 499 tests 1834 statements 0 covered 0 coverage 100.0 declared 63 packages-passed 0
+package elements/fire/flame code 1244 tests 3237 statements 377 covered 377 coverage 100.0 declared 109 packages-passed 1
+package elements/fire/fuelbed code 499 tests 1834 statements 191 covered 0 coverage 0.0 declared 63 packages-passed 0
 package elements/fire/plume code 320 tests 472 statements 62 covered 62 coverage 100.0 declared 19 packages-passed 1
 package elements/water/arid code 5828 tests 9792 statements 1937 covered 1937 coverage 100.0 declared 341 packages-passed 1
 package elements/water/arid/mocks code 159 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
@@ -54,10 +54,10 @@ package maths/noise code 499 tests 1903 statements 125 covered 125 coverage 100.
 package maths/strategies code 782 tests 1711 statements 270 covered 270 coverage 100.0 declared 64 packages-passed 1
 package maths/strategies/scrooge code 500 tests 739 statements 132 covered 132 coverage 100.0 declared 28 packages-passed 1
 package maths/strategies/scrooge/mocks code 136 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
-package mesh code 3521 tests 7844 statements 1327 covered 1327 coverage 100.0 declared 210 packages-passed 1
+package mesh code 3521 tests 7889 statements 1327 covered 1327 coverage 100.0 declared 211 packages-passed 1
 package mesh/cast code 85 tests 132 statements 39 covered 39 coverage 100.0 declared 6 packages-passed 1
 package mesh/mocks code 69 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
-package metal code 2212 tests 6731 statements 641 covered 87 coverage 13.6 declared 175 packages-passed 1
+package metal code 3109 tests 8031 statements 1029 covered 214 coverage 20.8 declared 209 packages-passed 1
 package music/beats code 314 tests 423 statements 124 covered 124 coverage 100.0 declared 17 packages-passed 1
 package music/cheeptune code 6544 tests 8937 statements 2426 covered 2159 coverage 89.0 declared 322 packages-passed 1
 package music/cheeptune/mocks code 55 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
@@ -76,9 +76,9 @@ package scene/autopopulate code 338 tests 685 statements 109 covered 109 coverag
 package scene/footprint code 305 tests 722 statements 118 covered 118 coverage 100.0 declared 29 packages-passed 1
 package scene/gas code 874 tests 2626 statements 218 covered 217 coverage 99.5 declared 86 packages-passed 1
 package scene/gas/gasmock code 57 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
-package scene/medium code 4245 tests 13713 statements 1078 covered 1078 coverage 100.0 declared 359 packages-passed 1
+package scene/medium code 4245 tests 13791 statements 1078 covered 1078 coverage 100.0 declared 360 packages-passed 1
 package scene/medium/mediummock code 137 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
-package scene/shape code 2624 tests 10289 statements 953 covered 953 coverage 100.0 declared 239 packages-passed 1
+package scene/shape code 2624 tests 10334 statements 953 covered 953 coverage 100.0 declared 240 packages-passed 1
 package scene/shape/globe code 77 tests 304 statements 23 covered 23 coverage 100.0 declared 14 packages-passed 1
 package scene/shape/shapemock code 107 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
 package scene/shape/warp code 5610 tests 3999 statements 2062 covered 1991 coverage 96.6 declared 78 packages-passed 1
@@ -89,7 +89,7 @@ package scene/storage code 16 tests 0 statements 0 covered 0 coverage 100.0 decl
 package scene/swatches code 393 tests 501 statements 13 covered 13 coverage 100.0 declared 10 packages-passed 1
 package scene/texture code 2992 tests 7773 statements 711 covered 711 coverage 100.0 declared 278 packages-passed 1
 package scene/texture/mocks code 125 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
-package scene/thing code 3840 tests 9666 statements 833 covered 833 coverage 100.0 declared 282 packages-passed 1
+package scene/thing code 3840 tests 9711 statements 833 covered 833 coverage 100.0 declared 283 packages-passed 1
 package scene/thing/mocks code 111 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
 package scene/voxel code 2700 tests 4430 statements 1163 covered 1163 coverage 100.0 declared 157 packages-passed 1
 package scene/voxel/carve code 1201 tests 1309 statements 451 covered 451 coverage 100.0 declared 41 packages-passed 1
@@ -99,7 +99,7 @@ package simulation/flow code 830 tests 2265 statements 365 covered 240 coverage 
 package simulation/gravitational code 335 tests 828 statements 156 covered 148 coverage 94.9 declared 24 packages-passed 1
 package simulation/internal/metalfft code 275 tests 489 statements 78 covered 16 coverage 20.5 declared 13 packages-passed 1
 package simulation/internal/metalfft/mocks code 56 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
-package simulation/internal/metalfield code 220 tests 391 statements 0 covered 0 coverage 100.0 declared 9 packages-passed 0
+package simulation/internal/metalfield code 220 tests 391 statements 88 covered 0 coverage 0.0 declared 9 packages-passed 0
 package simulation/internal/metalwave code 316 tests 659 statements 120 covered 38 coverage 31.7 declared 18 packages-passed 1
 package simulation/internal/metalwave/mocks code 74 tests 0 statements 0 covered 0 coverage 100.0 declared 0 packages-passed 0
 package simulation/optics code 276 tests 1099 statements 113 covered 100 coverage 88.5 declared 31 packages-passed 1
@@ -114,88 +114,88 @@ package spectrum/lines code 67 tests 362 statements 9 covered 9 coverage 100.0 d
 package trace/extant code 29 tests 69 statements 2 covered 2 coverage 100.0 declared 4 packages-passed 1
 package waypoints code 2176 tests 5182 statements 493 covered 493 coverage 100.0 declared 142 packages-passed 1
 package waypoints/frame code 1135 tests 3387 statements 271 covered 271 coverage 100.0 declared 168 packages-passed 1
-total code 109048 tests 196818 statements 33690 covered 32046 coverage 95.1 declared 6315 packages-passed 81 packages 112
-sha256 0d6f2b7ee3d41754d65b95f1dc46a94d5154c75f57aa33c50951c18b089fcaff
+total code 109945 tests 198334 statements 34357 covered 32173 coverage 93.6 declared 6353 packages-passed 81 packages 112
+sha256 ba6a727fa29dd03673189848a28bdfdfbb392e076234f8789ac7b70286191b58
 
 unhashed
-timing assess (sealed)
-timing diskcache (sealed)
-timing elements/air (sealed)
-timing elements/air/moonlight (sealed)
-timing elements/air/sky (sealed)
-timing elements/air/skyglow (sealed)
-timing elements/air/skylight (sealed)
-timing elements/earth/biome (sealed)
-timing elements/earth/occultation (sealed)
-timing elements/earth/planet 13.836s
-timing elements/earth/strew 0.181s
-timing elements/earth/terrain 0.235s
-timing elements/earth/titan (sealed)
-timing elements/earth/titan/over 11.668s
-timing elements/earth/titan/terrace 17.324s
-timing elements/earth/weather (sealed)
-timing elements/earth/weathering 0.714s
-timing elements/fire/embers (sealed)
-timing elements/fire/firefront (sealed)
-timing elements/fire/flame (sealed)
-timing elements/fire/plume (sealed)
-timing elements/water/arid 32.228s
-timing elements/water/arid/oceantex 18.375s
-timing elements/water/dapple (cached)
-timing elements/water/foam (cached)
-timing elements/water/spray (cached)
-timing elements/water/wake (cached)
-timing elements/water/wet (cached)
-timing elements/water/whitecap (cached)
-timing film (cached)
-timing materials 0.175s
-timing materials/fibre (sealed)
-timing materials/tissue (sealed)
-timing maths (sealed)
-timing maths/hexes (sealed)
-timing maths/noise (sealed)
-timing maths/strategies (sealed)
-timing maths/strategies/scrooge (sealed)
-timing mesh 3.493s
-timing mesh/cast 0.151s
-timing metal (sealed)
-timing music/beats (sealed)
-timing music/cheeptune (sealed)
-timing music/cuesheet (sealed)
-timing observability (sealed)
-timing observer (sealed)
-timing printcheck 0.143s
-timing radiance (sealed)
-timing render/frame (sealed)
-timing repair 0.309s
-timing research (sealed)
-timing scatter/mie (sealed)
-timing scatter/rayleigh (sealed)
-timing scene/autopopulate (sealed)
-timing scene/footprint (sealed)
-timing scene/gas 1.354s
-timing scene/medium 3.807s
-timing scene/shape 2.296s
-timing scene/shape/globe 0.144s
-timing scene/shape/warp 3.968s
-timing scene/sky (sealed)
-timing scene/swatches (sealed)
-timing scene/texture (sealed)
-timing scene/thing 0.847s
-timing scene/voxel 0.409s
-timing scene/voxel/carve 0.286s
-timing scene/voxel/vox 0.201s
-timing simulation/flow (cached)
-timing simulation/gravitational (cached)
-timing simulation/internal/metalfft (sealed)
-timing simulation/internal/metalwave (sealed)
-timing simulation/optics 0.236s
-timing simulation/spectral (cached)
-timing simulation/waves (cached)
-timing slayerconfig (sealed)
-timing slayerconfig/configtest (sealed)
-timing spectrum (sealed)
-timing spectrum/lines (sealed)
-timing trace/extant (sealed)
-timing waypoints 0.165s
-timing waypoints/frame (sealed)
+timing assess 0.317s
+timing diskcache 0.540s
+timing elements/air 4.413s
+timing elements/air/moonlight 0.187s
+timing elements/air/sky 6.051s
+timing elements/air/skyglow 0.379s
+timing elements/air/skylight 98.357s
+timing elements/earth/biome 0.263s
+timing elements/earth/occultation 0.171s
+timing elements/earth/planet 13.670s
+timing elements/earth/strew 0.222s
+timing elements/earth/terrain 0.260s
+timing elements/earth/titan 0.708s
+timing elements/earth/titan/over 11.543s
+timing elements/earth/titan/terrace 14.914s
+timing elements/earth/weather 4.616s
+timing elements/earth/weathering 0.672s
+timing elements/fire/embers 0.151s
+timing elements/fire/firefront 0.167s
+timing elements/fire/flame 1.005s
+timing elements/fire/plume 0.182s
+timing elements/water/arid 51.299s
+timing elements/water/arid/oceantex 25.766s
+timing elements/water/dapple 0.385s
+timing elements/water/foam 0.529s
+timing elements/water/spray 32.103s
+timing elements/water/wake 67.846s
+timing elements/water/wet 0.307s
+timing elements/water/whitecap 19.737s
+timing film 0.165s
+timing materials 0.197s
+timing materials/fibre 0.136s
+timing materials/tissue 0.139s
+timing maths 2.380s
+timing maths/hexes 0.858s
+timing maths/noise 4.522s
+timing maths/strategies 0.188s
+timing maths/strategies/scrooge 0.159s
+timing mesh 4.366s
+timing mesh/cast 0.197s
+timing metal 0.192s
+timing music/beats 0.149s
+timing music/cheeptune 4.720s
+timing music/cuesheet 0.156s
+timing observability 1.028s
+timing observer 0.165s
+timing printcheck 0.127s
+timing radiance 0.147s
+timing render/frame 0.164s
+timing repair 0.350s
+timing research 0.153s
+timing scatter/mie 0.135s
+timing scatter/rayleigh 0.132s
+timing scene/autopopulate 0.160s
+timing scene/footprint 0.160s
+timing scene/gas 1.639s
+timing scene/medium 4.313s
+timing scene/shape 2.451s
+timing scene/shape/globe 0.133s
+timing scene/shape/warp 4.423s
+timing scene/sky 0.599s
+timing scene/swatches 0.137s
+timing scene/texture 1.509s
+timing scene/thing 0.883s
+timing scene/voxel 0.494s
+timing scene/voxel/carve 0.383s
+timing scene/voxel/vox 0.249s
+timing simulation/flow 0.195s
+timing simulation/gravitational 0.167s
+timing simulation/internal/metalfft 0.138s
+timing simulation/internal/metalwave 0.183s
+timing simulation/optics 0.167s
+timing simulation/spectral 0.166s
+timing simulation/waves 0.183s
+timing slayerconfig 0.371s
+timing slayerconfig/configtest 0.191s
+timing spectrum 0.134s
+timing spectrum/lines 0.288s
+timing trace/extant 0.200s
+timing waypoints 0.281s
+timing waypoints/frame 0.131s

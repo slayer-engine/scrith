@@ -122,7 +122,11 @@ func setStopContext(t *testing.T, ctx context.Context) {
 	t.Helper()
 	set := func(to context.Context) {
 		stopping.Lock()
-		stopping.ctx = to
+		if to == nil {
+			stopping.entries = nil
+		} else {
+			stopping.entries = []stopEntry{{id: 1, ctx: to}}
+		}
 		stopping.Unlock()
 	}
 	set(ctx)

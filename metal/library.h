@@ -15,14 +15,33 @@
 id<MTLLibrary> slayer_shared_library(id<MTLDevice> device,
                                      const char *source, NSError **why);
 
+// slayer_shared_pipeline returns a cached compute pipeline for the given
+// library and kernel name, compiling and caching it on first use.
+id<MTLComputePipelineState> slayer_shared_pipeline(id<MTLDevice> device,
+                                                   id<MTLLibrary> library,
+                                                   NSString *name,
+                                                   NSError **why);
+
+// Submit with a private wakeup that survives an abandoned wait.
+dispatch_semaphore_t slayer_submit(id<MTLCommandBuffer> commands);
+
 // slayer_wait_command waits for a committed command to finish, for at
 // most limit seconds. It is YES when the command finished, whatever its
 // own error says. It is NO when the limit passed first, or waits were
 // stopped, with why saying what was waited for and for how long: the
 // command is then still queued or running on the device, which may stay
 // busy until it ends.
-BOOL slayer_wait_command(id<MTLCommandBuffer> commands, double limit,
+BOOL slayer_wait_command(id<MTLCommandBuffer> commands,
+                         dispatch_semaphore_t done, double limit,
                          NSString *what, NSString **why);
+
+// slayer_wait_command_cancel waits like slayer_wait_command, also ending
+// when the scoped cancel token is triggered. cancelled is set to 1 when
+// stopped by either the token or global stop, and 0 on timeout.
+BOOL slayer_wait_command_cancel(id<MTLCommandBuffer> commands,
+                                dispatch_semaphore_t done, double limit,
+                                void *cancel, NSString *what, NSString **why,
+                                int *cancelled);
 
 // slayer_waits_stopped is whether waits are stopped now, as
 // slayer_stop_waits (bridge.h) set them. A wait for a command ends at

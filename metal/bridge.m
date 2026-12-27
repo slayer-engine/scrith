@@ -200,7 +200,8 @@ static NSString *kernel_named(context *c, NSString *doing) {
 static id<MTLCommandBuffer> encode(context *c,
                                    NSArray<id<MTLBuffer>> *buffers,
                                    MTLSize grid, const void *origin,
-                                   int originlen, char *err, int errlen) {
+                                   int originlen, dispatch_semaphore_t *done,
+                                   char *err, int errlen) {
 	if (c->stuck) {
 		say(err, errlen, slayer_stuck());
 		return nil;
@@ -257,7 +258,7 @@ static id<MTLCommandBuffer> encode(context *c,
 	[encoder dispatchThreads:grid
 	   threadsPerThreadgroup:MTLSizeMake(across, down, 1)];
 	[encoder endEncoding];
-	[commands commit];
+	*done = slayer_submit(commands);
 	return commands;
 }
 
@@ -268,10 +269,11 @@ static id<MTLCommandBuffer> encode(context *c,
 // the system stopped the command for the display, which leaves the
 // context usable.
 static int await_as(context *c, id<MTLCommandBuffer> commands,
-                    NSString *what, NSString *failing, int *stopped,
+                    dispatch_semaphore_t done, NSString *what,
+                    NSString *failing, int *stopped,
                     char *err, int errlen) {
 	NSString *why = nil;
-	if (!slayer_wait_command(commands, c->limit, what, &why)) {
+	if (!slayer_wait_command(commands, done, c->limit, what, &why)) {
 		c->stuck = 1;
 		say(err, errlen, why);
 		return 1;
@@ -293,20 +295,22 @@ static int await_as(context *c, id<MTLCommandBuffer> commands,
 }
 
 // await is await_as for a dispatch, which fails as a run
-static int await(context *c, id<MTLCommandBuffer> commands, NSString *what,
+static int await(context *c, id<MTLCommandBuffer> commands,
+                 dispatch_semaphore_t done, NSString *what,
                  char *err, int errlen) {
-	return await_as(c, commands, what, @"run", NULL, err, errlen);
+	return await_as(c, commands, done, what, @"run", NULL, err, errlen);
 }
 
 // run encodes one dispatch and waits for it
 static int run(context *c, NSArray<id<MTLBuffer>> *buffers, MTLSize grid,
                const void *origin, int originlen, char *err, int errlen) {
+	dispatch_semaphore_t done;
 	id<MTLCommandBuffer> commands =
-		encode(c, buffers, grid, origin, originlen, err, errlen);
+		encode(c, buffers, grid, origin, originlen, &done, err, errlen);
 	if (commands == nil) {
 		return 1;
 	}
-	return await(c, commands, kernel_named(c, @"dispatch"), err, errlen);
+	return await(c, commands, done, kernel_named(c, @"dispatch"), err, errlen);
 }
 
 // declared_for is how many bytes the context's selected kernel declares
@@ -363,6 +367,7 @@ int slayer_metal_points(void *ctx, const float *points, int n,
 // and the band buffer it draws into
 typedef struct {
 	void *commands;
+	void *done;
 	int first, down, band;
 } flight;
 
@@ -385,8 +390,9 @@ typedef struct {
 // commit_band commits the kernel over one band of rows from first,
 // writing into one of the stream's two band buffers, without waiting
 static id<MTLCommandBuffer> commit_band(grid_stream *stream, int band,
-                                        int first, int down, char *err,
-                                        int errlen) {
+                                        int first, int down,
+                                        dispatch_semaphore_t *done,
+                                        char *err, int errlen) {
 	NSArray<id<MTLBuffer>> *inputs =
 		(__bridge NSArray<id<MTLBuffer>> *)stream->inputs_held;
 	id<MTLBuffer> out = (__bridge id<MTLBuffer>)stream->bands[band];
@@ -395,7 +401,7 @@ static id<MTLCommandBuffer> commit_band(grid_stream *stream, int band,
 	                          (unsigned int)(stream->origin_y + first)};
 	MTLSize grid = MTLSizeMake((NSUInteger)stream->width,
 	                           (NSUInteger)down, 1);
-	return encode(stream->kernel, buffers, grid, origin, sizeof(origin),
+	return encode(stream->kernel, buffers, grid, origin, sizeof(origin), done,
 	              err, errlen);
 }
 
@@ -414,11 +420,16 @@ static NSString *band_named(context *c, int first, int down) {
 
 // take_flight takes the oldest band in flight off the stream, giving
 // back its command, which the caller then owns, and its rows and buffer
-static id<MTLCommandBuffer> take_flight(grid_stream *stream, flight *taken) {
+static id<MTLCommandBuffer> take_flight(grid_stream *stream, flight *taken,
+                                        dispatch_semaphore_t *done) {
 	*taken = stream->flying[0];
 	stream->flying[0] = stream->flying[1];
 	stream->flying[1] = (flight){0};
 	stream->flights--;
+	dispatch_semaphore_t signal = (__bridge_transfer id)taken->done;
+	if (done != NULL) {
+		*done = signal;
+	}
 	return (__bridge_transfer id)taken->commands;
 }
 
@@ -429,13 +440,14 @@ static int settle(grid_stream *stream, char *err, int errlen) {
 	int failures = 0;
 	while (stream->flights > 0) {
 		flight taken;
-		id<MTLCommandBuffer> flying = take_flight(stream, &taken);
+		dispatch_semaphore_t done;
+		id<MTLCommandBuffer> flying = take_flight(stream, &taken, &done);
 		NSString *what = band_named(stream->kernel, taken.first, taken.down);
 		if (failures == 0) {
-			failures = await(stream->kernel, flying, what, err, errlen);
+			failures = await(stream->kernel, flying, done, what, err, errlen);
 		} else {
 			char ignored[1];
-			await(stream->kernel, flying, what, ignored, sizeof(ignored));
+			await(stream->kernel, flying, done, what, ignored, sizeof(ignored));
 		}
 	}
 	return failures;
@@ -661,13 +673,15 @@ int slayer_metal_grid_commit(void *handle, int first, int down, char *err,
 		if (band == stream->ready_band) {
 			stream->ready_down = 0;
 		}
+		dispatch_semaphore_t done;
 		id<MTLCommandBuffer> flying =
-			commit_band(stream, band, first, down, err, errlen);
+			commit_band(stream, band, first, down, &done, err, errlen);
 		if (flying == nil) {
 			return 1;
 		}
 		stream->flying[stream->flights++] = (flight){
-			(__bridge_retained void *)flying, first, down, band};
+			(__bridge_retained void *)flying, (__bridge_retained void *)done,
+			first, down, band};
 		return 0;
 	}
 }
@@ -682,9 +696,10 @@ int slayer_metal_grid_wait(void *handle, int *stopped, char *err,
 			return 1;
 		}
 		flight taken;
-		id<MTLCommandBuffer> flying = take_flight(stream, &taken);
+		dispatch_semaphore_t done;
+		id<MTLCommandBuffer> flying = take_flight(stream, &taken, &done);
 		NSString *what = band_named(stream->kernel, taken.first, taken.down);
-		if (await_as(stream->kernel, flying, what, @"run", stopped, err,
+		if (await_as(stream->kernel, flying, done, what, @"run", stopped, err,
 		             errlen) != 0) {
 			return slayer_waits_stopped() ? 2 : 1;
 		}
@@ -711,7 +726,7 @@ int slayer_metal_grid_settle(void *handle, char *err, int errlen) {
 			// nothing more is waited for: the device may never finish it
 			while (stream->flights > 0) {
 				flight taken;
-				(void)take_flight(stream, &taken);
+				(void)take_flight(stream, &taken, NULL);
 			}
 		}
 		return settle(stream, err, errlen);
@@ -1695,11 +1710,11 @@ static int run_builds(context *c, const hierarchy *plan,
 	if (encode_builds(device, commands, builds, scratch, err, errlen) != 0) {
 		return 1;
 	}
-	[commands commit];
+	dispatch_semaphore_t done = slayer_submit(commands);
 	NSString *what = [NSString stringWithFormat:
 		@"the acceleration build of %d nodes in %d levels", plan->count,
 		builds.depth];
-	if (await_as(c, commands, what, @"acceleration build", NULL, err,
+	if (await_as(c, commands, done, what, @"acceleration build", NULL, err,
 	             errlen) != 0) {
 		return 1;
 	}

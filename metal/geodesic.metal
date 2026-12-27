@@ -80,12 +80,34 @@ static KerrRate kerr_rate(float4 x,float4 p,float mass,float spin) {
  return kerr_rate_at(x,p,mass,spin,kerr_radius(x.yzw,spin));
 }
 
+// For a nonrotating hole the null direction is radial and the scalar
+// is 2M/r. The force needs only the radial projection and inverse radius.
+static KerrRate radial_rate(float4 x,float4 p,float mass) {
+ float r=length(x.yzw);
+ float square=r*r;
+ if (r==0 || square*square==0) return {float4(-p.x,p.yzw),float4(0)};
+ float inverse=1/r;
+ float3 radial=x.yzw*inverse;
+ float projected=dot(radial,p.yzw);
+ float reach=projected-p.x;
+ float pull=2*mass*inverse*reach;
+ float3 change=p.yzw-(projected+.5f*reach)*radial;
+ return {float4(pull-p.x,p.yzw-pull*radial),float4(0,pull*inverse*change)};
+}
+
 // One caller-sized affine interval; stopping and adaptive pacing are separate.
 static KerrRate kerr_delta_from(float4 x,float4 p,KerrRate a,
  float mass,float spin,float step) {
- KerrRate b=kerr_rate(x+a.x*(step*.5f),p+a.p*(step*.5f),mass,spin);
- KerrRate c=kerr_rate(x+b.x*(step*.5f),p+b.p*(step*.5f),mass,spin);
- KerrRate d=kerr_rate(x+c.x*step,p+c.p*step,mass,spin);
+ KerrRate b,c,d;
+ if (spin==0) {
+  b=radial_rate(x+a.x*(step*.5f),p+a.p*(step*.5f),mass);
+  c=radial_rate(x+b.x*(step*.5f),p+b.p*(step*.5f),mass);
+  d=radial_rate(x+c.x*step,p+c.p*step,mass);
+ } else {
+  b=kerr_rate(x+a.x*(step*.5f),p+a.p*(step*.5f),mass,spin);
+  c=kerr_rate(x+b.x*(step*.5f),p+b.p*(step*.5f),mass,spin);
+  d=kerr_rate(x+c.x*step,p+c.p*step,mass,spin);
+ }
  return {(a.x+2*b.x+2*c.x+d.x)*(step/6),
          (a.p+2*b.p+2*c.p+d.p)*(step/6)};
 }

@@ -31,6 +31,15 @@ void slayer_metal_limit(void *ctx, double seconds);
 // waited for is left to the device.
 void slayer_stop_waits(int stop);
 
+// Per-wait cancellation tokens stop only the wait that owns the token.
+void *slayer_cancel_new(void);
+void slayer_cancel_trigger(void *token);
+void slayer_cancel_free(void *token);
+
+// Cache instrumentation for the unified library and pipeline caches.
+void slayer_cache_stats(long *libs, long *pipes, long *lib_hits,
+                        long *lib_misses, long *pipe_hits, long *pipe_misses);
+
 // slayer_metal_points runs the kernel once per point: points is n packed
 // triples of floats, out has room for n floats, and the parameters are
 // copied to buffer 2 as given.
@@ -132,9 +141,24 @@ void slayer_session_limit(void *s, double seconds);
 // and is its number, or -1 with err saying why.
 int slayer_session_buffer(void *s, long length, char *err, int errlen);
 
+// slayer_session_buffer_with_mode makes a shared (private_mode == 0) or
+// GPU-private (private_mode != 0) buffer of length bytes.
+int slayer_session_buffer_with_mode(void *s, long length, int private_mode,
+                                    char *err, int errlen);
+
 // slayer_session_contents is where a buffer's bytes are, in memory the
-// cpu and the gpu share.
+// cpu and the gpu share, or NULL for private buffers or invalid indices.
 void *slayer_session_contents(void *s, int buffer);
+
+// slayer_session_pipeline_info reports hardware threadgroup limits for a
+// session pipeline.
+int slayer_session_pipeline_info(void *s, int kernel, int *max_threads,
+                                 int *exec_width);
+
+// slayer_session_copy encodes a GPU-to-GPU blit copy between two buffers
+// owned by the same session.
+int slayer_session_copy(void *s, int dst, long dst_off, int src, long src_off,
+                        long length, char *err, int errlen);
 
 // slayer_session_dispatch adds a dispatch of a kernel to the batch: its
 // buffers bound from 0 in order, the params' bytes after them, over
@@ -144,12 +168,72 @@ int slayer_session_dispatch(void *s, int kernel, const int *buffers,
                             int width, int height, int grouped, char *err,
                             int errlen);
 
+// slayer_session_dispatch_shaped adds a validated dispatch with explicit
+// buffer byte offsets and optional threadgroup dimensions.
+int slayer_session_dispatch_shaped(void *s, int kernel, const int *buffers,
+                                   const long *offsets, int count,
+                                   const void *params, int paramlen,
+                                   int width, int height, int tg_width,
+                                   int tg_height, int grouped, char *err,
+                                   int errlen);
+
+// slayer_plan_step is one prevalidated dispatch in a reusable execution plan.
+typedef struct {
+	int kernel;
+	int width;
+	int height;
+	int tg_width;
+	int tg_height;
+	int grouped;
+	int buffer_count;
+	int buffers[31];
+	long offsets[31];
+	int param_offset;
+	int param_len;
+} slayer_plan_step;
+
+// slayer_session_encode_plan encodes count prevalidated steps in one call.
+int slayer_session_encode_plan(void *s, const slayer_plan_step *steps,
+                               int count, const void *param_blob,
+                               long param_blob_len, char *err, int errlen);
+
+// slayer_flight_timing holds per-submission timing breakdown in seconds.
+typedef struct {
+	double encode_sec;
+	double queue_sec;
+	double gpu_sec;
+	double wait_sec;
+	int dispatches;
+} slayer_flight_timing;
+
+// slayer_session_submit commits the current batch asynchronously and returns
+// a flight handle, or NULL on error. If nothing was encoded, *empty is set
+// to 1 and NULL is returned with no error.
+void *slayer_session_submit(void *s, int *empty, char *err, int errlen);
+
+// slayer_flight_wait waits for a submitted flight to finish, honouring the
+// optional scoped cancel token. Returns 0 on success, 2 on cancellation,
+// and 1 on timeout or GPU error.
+int slayer_flight_wait(void *flight, void *cancel, slayer_flight_timing *out,
+                       char *err, int errlen);
+
+// slayer_flight_free releases a flight handle.
+void slayer_flight_free(void *flight);
+
 // slayer_session_commit runs the batch, in order, waits for it, and
 // begins another.
 int slayer_session_commit(void *s, char *err, int errlen);
 
 // slayer_session_gpu is the seconds the gpu has spent on the session.
 double slayer_session_gpu(void *s);
+
+// slayer_session_busy reports whether any submitted GPU command for the
+// session has not yet completed.
+int slayer_session_busy(void *s);
+
+// slayer_session_stuck reports whether a wait on the session timed out or
+// was cancelled so the session is poisoned against further dispatches.
+int slayer_session_stuck(void *s);
 
 // slayer_session_close lets the session and its buffers go.
 void slayer_session_close(void *s);

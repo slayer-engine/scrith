@@ -2,6 +2,34 @@
 
 All notable changes to `github.com/slayer-engine/scrith` are recorded here.
 
+## scrith v0.2.5 26 dec 2026
+
+The way to the graphics processor (`metal`) is quicker to start and says more
+about what it is doing. Nothing public was taken away.
+
+- **Small jobs come back sooner.** A wait ends when the device says it is done,
+  the kernels a session has made are kept, and what has not changed since the
+  last dispatch is not sent again. A small grid of rays takes about 40% less
+  time. A large picture, where nearly all the time is the drawing itself, takes
+  as long as before.
+- **Send work and go on (`Session.Submit`, `Flight`).** `Wait` ends one flight's
+  wait and no other's when its context ends, and `Timing` says where the time
+  went. `CommitContext` is both in one call.
+- **The same work many times (`Session.CompilePlan`, `Plan`).** The steps are
+  checked once and go to the device in one call. `Session.Pipeline` is a kernel
+  held by hand, and `TuneThreadgroup` times it in several group shapes, on
+  buffers of its own.
+- **Buffers that know whose they are (`Buffer`).** `PrivateBuffer` is memory
+  only the device reads, `Copy` moves between buffers on the device, and `Slice`
+  is a part of one. `WithNumbers` and `WithBytes` lend the memory to a function,
+  and the session will not submit until it is given back.
+- **`Buffer.Numbers` is nil while a flight is out.** It is nil for a private
+  buffer too, and all zeros after its session closes, where it was memory
+  already let go. Ask again after `Wait`; don't keep the slice from before.
+- **Rays round a black hole that does not turn.** Their steps leave out the
+  terms that are nought when the spin is, and a hole that turns is worked out as
+  it was.
+
 ## scrith v0.2.4 25 dec 2026
 
 The sea and what goes through it: waves raised by a body, foam, spray, wet

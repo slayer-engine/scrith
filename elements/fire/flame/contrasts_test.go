@@ -47,6 +47,9 @@ func recordedChange(t *testing.T, path string, appearance bool) (rows, changed i
 		}
 		rows++
 	}
+	if err := scan.Err(); err != nil {
+		t.Fatal(err)
+	}
 	return rows, changed
 }
 

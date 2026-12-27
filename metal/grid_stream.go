@@ -193,15 +193,21 @@ func (s *GridStream) Reshape(width, height, rows, per int) error {
 	return nil
 }
 
-// Draw draws the whole picture, band by band, into one slice, as Grid
-// gives it back.
+// Draw draws the whole picture, band by band, directly into one slice,
+// avoiding an intermediate band copy.
 func (s *GridStream) Draw() ([]float32, error) {
+	if s.stream == nil || s.kernel.ctx == nil {
+		return nil, errors.New("metal: the stream is closed")
+	}
+	defer runtime.KeepAlive(s.kernel)
 	out := make([]float32, s.width*s.height*s.per)
-	err := s.DrawBands(func(first, down int, samples []float32) error {
-		copy(out[first*s.width*s.per:], samples)
-		return nil
-	})
-	if err != nil {
+	stride := s.width * s.per
+	place := func(first, down int) []float32 {
+		return out[first*stride : (first+down)*stride]
+	}
+	noop := func(int, int, []float32) error { return nil }
+	drawing := s.kernel.drawingOf(s.stream, s.height, s.rows)
+	if err := drawing.draw(place, noop); err != nil {
 		return nil, err
 	}
 	return out, nil

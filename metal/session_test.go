@@ -142,3 +142,70 @@ func TestAnUnknownKernelIsRefusedWhenGrouped(t *testing.T) {
 		t.Errorf("a kernel that is there was refused in groups: %v", err)
 	}
 }
+
+// TestSessionReusesBindings
+//
+//	tests: Session.Dispatch, Session.Commit
+//	behaviour: a repeated dispatch keeps both buffers and a changed input replaces only its slot
+//	added: 2026-12-26
+func TestSessionReusesBindings(t *testing.T) {
+	s := session(t)
+	a, b := bindingPair(t, s)
+	c, err := s.Buffer(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Numbers()[0] = 4
+	for _, from := range []Buffer{b, b, c} {
+		if err := s.Dispatch("add", 1, 1, nil, a, from); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.Numbers()[0]; got != 8 {
+		t.Fatalf("got %g, want 8", got)
+	}
+}
+
+// bindingPair starts the accumulator at zero and its input at two.
+func bindingPair(t *testing.T, s *Session) (Buffer, Buffer) {
+	t.Helper()
+	a, err := s.Buffer(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := s.Buffer(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.Numbers()[0] = 2
+	return a, b
+}
+
+// TestSessionRestoresBufferAfterParameters
+//
+//	tests: Session.Dispatch, Session.Commit
+//	behaviour: inline parameters displace a buffer even if the next call uses the same buffer again
+//	anti-test of: TestSessionReusesBindings
+//	added: 2026-12-26
+func TestSessionRestoresBufferAfterParameters(t *testing.T) {
+	s := session(t)
+	a, b := bindingPair(t, s)
+	for _, from := range [][]Buffer{{a, b}, {a}, {a, b}} {
+		var params []byte
+		if len(from) == 1 {
+			params = []byte{0, 0, 128, 63} // float32(1)
+		}
+		if err := s.Dispatch("add", 1, 1, params, from...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.Numbers()[0]; got != 5 {
+		t.Fatalf("got %g, want 5", got)
+	}
+}

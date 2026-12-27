@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -29,6 +30,10 @@ import (
 // A recording holds implementation output; it is not evidence of correctness.
 const recording = "testdata/recorded.txt"
 const jetSkirtRecording = "testdata/recorded-jet-skirt.txt"
+
+// fusedOtherwise holds the lines that another compiler gives, each in place of
+// the one of its medium and method in the recording.
+const fusedOtherwise = "testdata/recorded-fused-otherwise.txt"
 
 // recordedOn is the header line that says where a recording was made: a
 // digest is of float bits, and a chip that fuses a multiply into an add
@@ -200,6 +205,30 @@ func lines() []string {
 	return out
 }
 
+// otherwise puts a line of fusedOtherwise in place of the recorded one, where it
+// is what was got. A line for a medium or method not recorded is a fault.
+func otherwise(t *testing.T, want, got []string) {
+	t.Helper()
+	raw, err := os.ReadFile(fusedOtherwise)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for line := range strings.Lines(string(raw)) {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "#") {
+			continue
+		}
+		of := line[:strings.LastIndex(line, "\t")+1]
+		at := slices.IndexFunc(want, func(one string) bool { return strings.HasPrefix(one, of) })
+		if at < 0 {
+			t.Fatalf("nothing recorded for %q", line)
+		}
+		if slices.Contains(got, line) {
+			want[at] = line
+		}
+	}
+}
+
 // TestEveryMediumIsRecorded
 //
 //	tests: package
@@ -283,6 +312,7 @@ func TestEveryMediumIsRecorded(t *testing.T) {
 	if count != 16 {
 		t.Fatalf("jet skirt recording has %d lines, want 16", count)
 	}
+	otherwise(t, want, got)
 	held := map[string]bool{}
 	for _, line := range want {
 		held[line] = true

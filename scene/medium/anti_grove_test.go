@@ -71,6 +71,9 @@ func TestAnotherSeedGroveIsNotTheAuthoredOne(t *testing.T) {
 			return
 		}
 	}
+	if err := scan.Err(); err != nil {
+		t.Fatal(err)
+	}
 	t.Errorf("a grove of another seed has every authored density")
 }
 
