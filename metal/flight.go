@@ -41,6 +41,9 @@ type Flight struct {
 // Submit commits the session's encoded batch without waiting and returns
 // a Flight to await completion. An empty batch returns a completed Flight.
 func (s *Session) Submit() (*Flight, error) {
+	if err := turn(); err != nil {
+		return nil, err
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.ctx == nil {

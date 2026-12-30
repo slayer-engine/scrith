@@ -52,7 +52,7 @@ type Material struct {
 	// reflectance.
 	Texture texture.Texture
 	// Subsurface spreads a share of visible diffuse light across a smooth,
-	// opaque mesh. It is optional and currently supported by the CPU tracer.
+	// opaque mesh. It is optional.
 	Subsurface Subsurface
 	// ThinTissue reserves a share of diffuse reflection for CPU transmission
 	// across nearly parallel sides of a closed mesh.
@@ -149,7 +149,7 @@ type Material struct {
 	//
 	// The eye does not see through a sheet: it is opaque to a look, and
 	// Colour is what it reflects. Nought in every colour is no sheet.
-	// The CPU tracer alone draws it.
+	// The graphics card draws it on a mesh and on a warp solid.
 	Sheet maths.Light
 	// Exposed says Glow is given in the kit's light, a watt a steradian
 	// a square metre, as a lamp's watts a steradian are, and not in the
@@ -171,8 +171,14 @@ type Material struct {
 	// highlights the lamps leave on it: zero is polished, whose
 	// highlight is a point too small to draw, and one is a broad sheen.
 	// Its square is the GGX width; see Microfacet. It does not blur
-	// what the surface mirrors.
+	// what the surface mirrors: Frost does.
 	Satin float64
+	// Frost is how far what the surface mirrors is blurred: zero mirrors
+	// like polish, and one is as broad as a satin of one. Its square is
+	// the GGX width, as Satin's is, so a surface with the two alike
+	// spreads a lamp and a window by as much. More than one is read as
+	// one, and less than zero as zero. See FrostFace.
+	Frost float64
 	// Finish varies visible shading relief and Satin in the paint chart.
 	// The CPU renderer evaluates it without displacing the geometry.
 	Finish texture.Finish

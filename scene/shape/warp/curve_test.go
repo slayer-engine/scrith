@@ -257,3 +257,38 @@ func denseNearestDistance(curve *Curve, probe maths.Vec, n int) float64 {
 	}
 	return best
 }
+
+// TestFrameTableNeighbours
+//
+//	tests: Curve.AtParameter, doubleReflect
+//	behaviour: both transverse axes stay continuous one float either side of a short curve's samples
+//	added: 2026-12-27
+func TestFrameTableNeighbours(t *testing.T) {
+	// Short petal ribs expose tangent roundoff on either side of a stored frame.
+	const bends = 12
+	const step = .02 / bends
+	way := func(u float64) maths.Vec {
+		s, c := math.Sincos(1.4 + .38*u)
+		a, b := math.Sincos(2.7 - .11*u)
+		return maths.V(a*s, b*s, -c)
+	}
+	var at maths.Vec
+	knots := []Knot{{Point: at, Tangent: way(0).Scale(step)}}
+	for i := range bends {
+		at = at.Add(way((float64(i) + .5) / bends).Scale(step))
+		knots = append(knots, Knot{Point: at, Tangent: way(float64(i+1) / bends).Scale(step)})
+	}
+	curve, err := NewCurve(knots, maths.V(.3, .2, .9))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sample := range curve.frames[1 : len(curve.frames)-1] {
+		for _, toward := range []float64{0, 1} {
+			u := math.Nextafter(sample.param, toward)
+			got, err := curve.AtParameter(u)
+			if err != nil || !(got.Axes.X.Dot(sample.axes.X) > 1-1e-12 && got.Axes.Y.Dot(sample.axes.Y) > 1-1e-12) {
+				t.Fatalf("frame discontinuity at %.17g: %+v, %v", u, got, err)
+			}
+		}
+	}
+}

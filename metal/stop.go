@@ -96,19 +96,23 @@ var errStoppedWait = fmt.Errorf("metal: a wait was stopped: %w",
 // stoppedError is the error of a wait that was stopped, wrapping the
 // error of the active done context it stopped on.
 func stoppedError(why string) error {
-	stopping.Lock()
-	var err error
-	for _, e := range stopping.entries {
-		if e.ctx != nil && e.ctx.Err() != nil {
-			err = e.ctx.Err()
-			break
-		}
-	}
-	stopping.Unlock()
+	err := stopCause()
 	if err == nil {
 		return errors.Join(errStoppedWait, errors.New("metal: "+why))
 	}
 	return fmt.Errorf("metal: %s: %w", why, err)
+}
+
+// stopCause is the error of a done context that StopOn holds, or nil.
+func stopCause() error {
+	stopping.Lock()
+	defer stopping.Unlock()
+	for _, e := range stopping.entries {
+		if e.ctx != nil && e.ctx.Err() != nil {
+			return e.ctx.Err()
+		}
+	}
+	return nil
 }
 
 // scopedCancel binds a native per-wait cancellation token to ctx.

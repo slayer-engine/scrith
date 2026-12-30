@@ -2,6 +2,57 @@
 
 All notable changes to `github.com/slayer-engine/scrith` are recorded here.
 
+## scrith v0.2.7
+
+- **Code that asks a material its density has to change (`materials`).** `Density` returns
+  a number and an error, and no longer answers nought for one it doesn't know. The metals
+  and steel have theirs now, steel has an estimated optics, and `Formula` says what a
+  material is made of.
+- **A sweep that turns back keeps all of itself (`scene/shape/warp`).** `ProfileSweep`,
+  and so every `Volute`, cut its ends with whole planes. An impeller's blades have an
+  inside; the impeller, rotary block and volute are 1-Lipschitz; a piston block's crank
+  frames are on its outside faces.
+- **A bent rod that tapers gets thinner (`scene/shape/warp`).** On a bent line a round
+  `ProfileSweep` was too fat: by a tenth where its radius shrinks 4 mm in every 10, and by
+  1 part in 200 where it shrinks 1 mm in 10. It's as thick as you ask now, all along, and
+  a pattern along it starts at one cut and ends at the other.
+- **The card draws light under a skin (`scene/drawable`).** `Check` says yes to `Subsurface`, and
+  to a finish that gives its relief as numbers, by the new `KernelRelief`. Slayer draws both
+  from v0.2.4.
+- **A wall that tapers or twists faces the right way (`scene/shape/warp`).** The shape of a
+  `ProfileSweep` was right, but its `Normal` left a twist out, and leant too far in the
+  round corners of a taper: by 7.7 degrees on a rod from 50 mm to 10 over 100. The audit
+  of sharp edges goes by it, so the radius that gives can move by a few parts in a hundred.
+- **An overlap says two things, and its number is about twice what it was
+  (`scene/shape/warp`, `assess`).** The number held against your limit is how thick the
+  piece is that two parts share, and not how deep its middle is. For a part that's buried
+  in the other it's how far one must move to be clear, so a wall is found however thin it
+  is. The finding says which it was held to, and why. The hint and `Finding.Remedy` say how
+  far to move. Where a hole is only a little too small, the hint starts with that.
+- **Refusals say more.** A refused assembly fit says by how much it misses, a refused strew
+  which number is wrong, a Coons shell a thickness it will take, and `materials.ByName`
+  which names it knows.
+
+- **A frosted mirror (`scene/thing`, `film`).** `Material.Frost` is how far what a surface
+  mirrors is blurred, as `Satin` is for a lamp's highlight. `FrostFace` picks the small face
+  one sample mirrors by (`OnFace`), and `FrostShadow` is what its shadowing lets leave.
+  Nothing has any unless it says so.
+- **Lamps with a size (`film`).** `Broad` is a lamp that is a ball or a rectangle. A renderer
+  stands it in a different place on itself for each sample of a pixel (`OnLamp`, `From`), so a
+  shadow is sharp near its edge and soft far off. To whoever asks no more it is its middle.
+- **What the graphics card can't draw (`scene/drawable`).** `Check` says whether the
+  card can draw a thing, and what to do where it can't. It was slayer's own list, and
+  now whoever makes a thing can ask too.
+- **Cell noise is nearly three times as quick (`maths/noise`).** `Cellular` worked
+  out the point of every one of the twenty seven cells about a place. It leaves out
+  those that begin too far off to matter. What it returns is the same to the bit.
+- **The cue sheet (`scene/cue`) is new.** What a film's `cues.json` holds, and reading,
+  writing and checking it. A sheet says its version, 1; a version or a field it
+  doesn't know is refused by name.
+- **Work can wait for its turn on the device (`metal`).** With `METAL_TURN` naming a
+  file, a program that is ready to use the card writes it and waits until somebody takes
+  it away. What it does before that goes on beside another's work.
+
 ## scrith v0.2.6 27 dec 2026
 
 One word for each way of putting parts together. `warp.Assembly` has a new name,

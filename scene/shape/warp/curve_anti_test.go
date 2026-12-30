@@ -121,3 +121,22 @@ func TestValidVerticalCurveWithHorizontalUpIsAccepted(t *testing.T) {
 		t.Fatalf("length = %g, want 1", curve.Length())
 	}
 }
+
+// TestFrameCannotUseOneReflection
+//
+//	tests: doubleReflect
+//	behaviour: neither a tiny chord nor a vanished second normal can mirror the frame
+//	anti-test of: TestFrameTableNeighbours
+//	added: 2026-12-27
+func TestFrameCannotUseOneReflection(t *testing.T) {
+	for _, chord := range []maths.Vec{maths.V(1e-18, 0, 0), maths.XAxis} {
+		tangent := maths.ZAxis
+		if chord.X < 1 {
+			tangent = maths.V(2e-15, 0, 1).Unit()
+		}
+		got := doubleReflect(maths.Vec{}, maths.Identity, chord, tangent)
+		if !(got.X.X > 0 && got.Y.Y > 0 && got.Z == tangent && math.Abs(got.X.Dot(tangent)) < 1e-18) {
+			t.Fatalf("isolated reflection at %v: %+v", chord, got)
+		}
+	}
+}

@@ -5,8 +5,10 @@ package materials
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"sort"
+	"strings"
 )
 
 // weights are the elements this package knows, by symbol, at their
@@ -83,7 +85,7 @@ func (made formula) Mass() float64 {
 // A material made of a formula and a
 // density has no optics yet, and Optics answers optics never made; a
 // material made of a formula and its optics has no density cited yet,
-// and Density answers nought until a source for one is found; a
+// and Density is an error until a source for one is found; a
 // material made of a formula alone says what it is made of, with
 // neither its density nor its optics cited yet.
 //
@@ -118,8 +120,8 @@ func NewMaterial(name string, made formula,
 }
 
 // NewSubstance is a named material that says what it is made of and
-// nothing more; its density and optics are not yet cited, so Density
-// answers nought and Optics answers optics never made. It refuses no
+// nothing more; its density and optics are not yet cited, so Density is
+// an error and Optics answers optics never made. It refuses no
 // name and a formula never made.
 func NewSubstance(name string, made formula) (Material, error) {
 	if name == "" {
@@ -132,7 +134,7 @@ func NewSubstance(name string, made formula) (Material, error) {
 }
 
 // newOpticalMaterial is a named material of a formula with its optics,
-// and no bulk density cited for it: Density answers nought until a
+// and no bulk density cited for it: Density is an error until a
 // source for one is found. It refuses no name, a formula never made, and
 // optics never made.
 func newOpticalMaterial(name string, made formula,
@@ -152,9 +154,18 @@ func newOpticalMaterial(name string, made formula,
 // Name is the material's name
 func (kind Material) Name() string { return kind.name }
 
-// Density is the material's bulk density in grams a cubic centimetre;
-// nought when no density is cited for it
-func (kind Material) Density() float64 { return kind.density }
+// Density is the material's bulk density in grams a cubic centimetre. A material with none
+// cited is an error that names it and lists the materials that have one.
+func (kind Material) Density() (float64, error) {
+	if kind.density == 0 {
+		return 0, refuse("no density is known for %s; known for %s", kind.name,
+			strings.Join(weighable(), ", "))
+	}
+	return kind.density, nil
+}
+
+// Formula is what the material is made of: how many of each element, by symbol.
+func (kind Material) Formula() map[string]float64 { return maps.Clone(kind.made.parts) }
 
 // Optics is the material's refractive index by band, optics never made
 // when it has none

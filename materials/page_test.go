@@ -1,6 +1,7 @@
 package materials
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -30,10 +31,10 @@ func TestASoundPageIsMadeWithEveryRowItHolds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if made.Name() != "odd" || made.Density() != 7.87 ||
+	if made.Name() != "odd" || weight(made) != 7.87 ||
 		!made.Optics().Has(Red) || made.Optics().At(Red).N() != 1.5 {
 		t.Errorf("the page made %q at density %v with red n %v",
-			made.Name(), made.Density(), made.Optics().At(Red).N())
+			made.Name(), weight(made), made.Optics().At(Red).N())
 	}
 	if stop, there := made.Attenuations().At(FilmEnergy); !there ||
 		stop.MuOverRho() != 1.2 {
@@ -43,7 +44,7 @@ func TestASoundPageIsMadeWithEveryRowItHolds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bare.Name() != "plain" || bare.Density() != 0 || bare.Optics().Has(Red) ||
+	if bare.Name() != "plain" || weight(bare) != 0 || bare.Optics().Has(Red) ||
 		len(bare.Attenuations().All()) != 0 {
 		t.Errorf("a page of a formula alone made %+v", bare)
 	}
@@ -142,6 +143,36 @@ func TestAPageInNoBookIsRefusedByName(t *testing.T) {
 	if made, err := ByName("osmium"); err == nil || made.Name() != "" ||
 		!strings.Contains(err.Error(), `no material "osmium"`) {
 		t.Errorf("osmium, in no book: made %q, %v", made.Name(), err)
+	}
+}
+
+// TestAnUnknownNameIsToldTheOnesThereAre
+//
+//	tests: ByName
+//	behaviour: the refusal of an unknown name lists every name there is, in order, and all are made
+//	anti-test of: TestEveryPageIsMadeUnderItsOwnName
+//	added: 2026-12-28
+//
+//	ft:id=materials.by_name.lists_the_names
+//	ft:role=correctness
+//	ft:inputs=inline
+//	ft:constraints=deterministic
+//	ft:objective=none
+func TestAnUnknownNameIsToldTheOnesThereAre(t *testing.T) {
+	t.Parallel()
+	_, err := ByName("osmium")
+	if err == nil {
+		t.Fatal("osmium, in no book, is made")
+	}
+	before, list, _ := strings.Cut(err.Error(), "; known are ")
+	names := strings.Split(list, ", ")
+	if before != `materials: no material "osmium"` || len(names) != 23 || !slices.IsSorted(names) {
+		t.Errorf("osmium is refused with %d names: %v", len(names), err)
+	}
+	for _, name := range names {
+		if _, err := ByName(name); err != nil {
+			t.Errorf("%q is listed: %v", name, err)
+		}
 	}
 }
 

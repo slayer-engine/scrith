@@ -70,6 +70,12 @@ func newPatch(sea Sea, n int, extent float64, seed uint64) (*patch, error) {
 	return newBand(sea, n, extent, seed, 0, math.Inf(1))
 }
 
+// sound is whether a sea's numbers are ones waves can be drawn from.
+func (s Sea) sound() bool {
+	return finite(s.Wind) && finite(s.Fetch) && finite(s.Toward) &&
+		finite(s.Depth) && s.Wind >= 0 && s.Fetch >= 0 && s.Depth >= 0
+}
+
 // newBand is NewPatch keeping only the waves whose wave number is at
 // least shortest and under longest.
 func newBand(
@@ -84,8 +90,7 @@ func newBand(
 	if n > limits.WaveCells/n {
 		return nil, errors.New("oceantex: wave grid exceeds cell budget")
 	}
-	if !finite(sea.Wind) || !finite(sea.Fetch) || !finite(sea.Toward) ||
-		!finite(sea.Depth) || sea.Wind < 0 || sea.Fetch < 0 || sea.Depth < 0 {
+	if !sea.sound() {
 		return nil, errors.New("oceantex: invalid sea state")
 	}
 	p := &patch{n: n, extent: extent, sea: sea,

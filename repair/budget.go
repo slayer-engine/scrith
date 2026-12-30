@@ -1,9 +1,13 @@
-// Package repair implements explicit opt-in geometry-changing operations on
-// bounded raw surfaces and point clouds: tolerance welding, component pruning,
-// shell orientation, planar/plinth capping, Generalized Winding Number
-// reconstruction, and point-cloud surface reconstruction.
+// Package repair mends a mesh that somebody else made. It welds corners that are
+// in the same place, throws away loose crumbs, turns shells the right way out,
+// puts a bottom on a scan that has none, and, when there's no saving what's
+// there, builds the surface again from its winding numbers or from points.
 //
-// Read-only manufacturing checks live separately in scrith/printcheck.
+// Each of these changes the shape, so nothing here runs unless you call it, and
+// each gives you a report of what it did. CapPlanar and AddPlinth take z as up,
+// as a printer does, and not y as in the rest of scrith.
+//
+// To find out what's wrong and change nothing, use scrith/printcheck.
 package repair
 
 import (

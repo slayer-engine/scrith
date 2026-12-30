@@ -78,13 +78,10 @@ const (
 	wallRealm  = 1 << 16 // defined: past any count of classes
 )
 
-// ErrStrew is the refusal of a strew that cannot be laid. A wall that
-// cannot be stacked, or a strew past MostStones, is refused with it and
-// says which wall and why, or how many stones it may lay.
-var ErrStrew = errors.New("strew: a strew needs a density, a smallest " +
-	"stone under its largest, a power, a flat share, a steep from under " +
-	"its until, an uphill, a reach, sinks that are shares, a colour, a " +
-	"shape, walls of two corners or more, and no more than MostStones")
+// ErrStrew is the refusal of a strew that cannot be laid. What it is
+// wrapped in says what is wrong: the number and what it should be, which
+// wall and why, or how many stones the strew may lay.
+var ErrStrew = errors.New("strew: the strew cannot be laid")
 
 // Strew is stones as a set says them. Lengths are metres, shares nought
 // to one, and places x east and z south.
@@ -153,16 +150,11 @@ type class struct {
 }
 
 // refusal is why the strew cannot be laid with so many shapes, or nil:
-// ErrStrew, and for a wall that cannot be stacked or a strew past the
-// most, which wall and why or how many stones it may lay.
+// ErrStrew wrapped with the first thing wrong, a number and what it
+// should be, a wall and why, or how many stones past the most.
 func (strew Strew) refusal(shapes int) error {
-	sound := strew.Density > 0 && strew.Smallest > 0 &&
-		strew.Largest > strew.Smallest && strew.Power > 0 &&
-		share(strew.Flat) && strew.SteepFrom < strew.SteepUntil &&
-		strew.Uphill > 0 && strew.Reach > 0 && share(strew.SinkLeast) &&
-		share(strew.SinkMost) && strew.Colours > 0 && shapes > 0
-	if !sound {
-		return ErrStrew
+	if fault := strew.fault(shapes); fault != "" {
+		return fmt.Errorf("%w: %s", ErrStrew, fault)
 	}
 	for number, wall := range strew.Walls {
 		if fault := wall.fault(); fault != "" {
@@ -176,6 +168,42 @@ func (strew Strew) refusal(shapes int) error {
 			MostStones)
 	}
 	return nil
+}
+
+// fault is the first of the strew's own numbers that will not do, and what
+// it should be, or nothing.
+func (strew Strew) fault(shapes int) string {
+	const above, part = "above nought", "from nought to 1"
+	for _, need := range []struct {
+		met    bool
+		name   string
+		is     float64
+		should string
+	}{
+		{strew.Density > 0, "Density", strew.Density, above},
+		{strew.Smallest > 0, "Smallest", strew.Smallest, above},
+		{strew.Largest > strew.Smallest, "Largest", strew.Largest,
+			"longer than Smallest"},
+		{strew.Power > 0, "Power", strew.Power, above},
+		{share(strew.Flat), "Flat", strew.Flat, part},
+		{strew.SteepFrom < strew.SteepUntil, "SteepUntil", strew.SteepUntil,
+			"above SteepFrom"},
+		{strew.Uphill > 0, "Uphill", strew.Uphill, above},
+		{strew.Reach > 0, "Reach", strew.Reach, above},
+		{share(strew.SinkLeast), "SinkLeast", strew.SinkLeast, part},
+		{share(strew.SinkMost), "SinkMost", strew.SinkMost, part},
+		{strew.Colours > 0, "Colours", float64(strew.Colours), "1 or more"},
+	} {
+		if !need.met {
+			return fmt.Sprintf("%s is %g, and should be %s", need.name,
+				need.is, need.should)
+		}
+	}
+	if shapes < 1 {
+		return fmt.Sprintf("there are %d shapes, and should be 1 or more",
+			shapes)
+	}
+	return ""
 }
 
 // share is whether a number is a share, nought to one.

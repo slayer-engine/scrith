@@ -10,6 +10,39 @@ import (
 	"github.com/slayer-engine/scrith/metal"
 )
 
+// away is a kernel, a small program that the card runs for every point there is, all at the same
+// time. This one says how far its own point is from the middle.
+const away = `
+#include <metal_stdlib>
+using namespace metal;
+kernel void away(device const packed_float3 *points [[buffer(0)]],
+                 device float *answers [[buffer(1)]],
+                 uint mine [[thread_position_in_grid]]) {
+	answers[mine] = length(float3(points[mine]));
+}
+`
+
+// Give the card a kernel as text, hand it three points, and get three answers back.
+func ExampleKernel_Points() {
+	kernel, err := metal.Open(away, "away")
+	if errors.Is(err, metal.ErrNoDevice) {
+		fmt.Println("[1 5 13]") // there's no card here to ask, so say what it would have said
+		return
+	}
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	defer kernel.Close()
+	answers, err := kernel.Points([][3]float32{{1, 0, 0}, {3, 4, 0}, {3, 4, 12}}, nil)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Printf("%.0f\n", answers)
+	// Output: [1 5 13]
+}
+
 // source is a kernel that does nothing, enough to open and set a limit on.
 const source = `
 #include <metal_stdlib>

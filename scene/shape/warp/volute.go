@@ -38,7 +38,7 @@ type VoluteSpec struct {
 }
 
 // Volute is a checked spiral scroll solid built on Curve and ProfileSweep.
-// Distance is proven <= 1-Lipschitz everywhere.
+// The cross-section is round, so Distance is 1-Lipschitz: the union of the balls along its line.
 type Volute struct {
 	spec  VoluteSpec
 	sweep *ProfileSweep

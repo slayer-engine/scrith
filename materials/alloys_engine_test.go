@@ -25,7 +25,7 @@ func TestEngineAlloysCarryCompositionDensityAndOptics(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ByName(%q): %v", name, err)
 		}
-		if d := got.Density(); math.Abs(d-density) > 1e-6 {
+		if d := weight(got); math.Abs(d-density) > 1e-6 {
 			t.Errorf("%s density = %v, want %v", name, d, density)
 		}
 		opt := got.Optics()

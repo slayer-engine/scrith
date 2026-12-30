@@ -101,49 +101,56 @@ func (rb *RotaryBlock) Frames() map[string]maths.Subspace {
 // Spec returns a copy of the validated RotaryBlockSpec.
 func (rb *RotaryBlock) Spec() RotaryBlockSpec { return rb.spec }
 
-// epitrochoidRadius approximates the outer peanut-shaped Wankel chamber radius
-// at azimuth theta: R + e*cos(2*theta) gives the classic 2-lobe waist.
-func (rb *RotaryBlock) epitrochoidRadius(theta float64) float64 {
-	return rb.spec.GeneratingRadM + rb.spec.EccentricityM*math.Cos(2*theta)
+// waist returns how far radius r at azimuth theta lies outside the chamber's wall, measured
+// along the radius. The wall is the classic two-lobed epitrochoid, R + e*cos(2*theta). Inside
+// its narrowest circle the waist fades out towards the axis, where it would otherwise turn
+// ever faster with theta; the wall itself is where it was.
+func (rb *RotaryBlock) waist(r, theta float64) float64 {
+	narrowest := rb.spec.GeneratingRadM - rb.spec.EccentricityM
+	lobe := rb.spec.EccentricityM * math.Cos(2*theta) * math.Min(r/narrowest, 1)
+	return r - rb.spec.GeneratingRadM - lobe
+}
+
+// steepness is the most that waist changes per metre, anywhere. With k the eccentricity over
+// the narrowest radius, its gradient at that circle and within is (1 - k cos, 2k sin), and
+// that is longest at cos = -1, or at cos = -1/(3k) where k is a third or more. Outside the
+// circle it is no longer than it is there.
+func (rb *RotaryBlock) steepness() float64 {
+	k := rb.spec.EccentricityM / (rb.spec.GeneratingRadM - rb.spec.EccentricityM)
+	if k < 1.0/3 {
+		return 1 + k
+	}
+	return math.Sqrt(4.0/3 + 4*k*k)
+}
+
+// extrude joins a distance across the axis with a distance along it into one solid's.
+func extrude(across, along float64) float64 {
+	return math.Hypot(math.Max(across, 0), math.Max(along, 0)) + math.Min(math.Max(across, along), 0)
 }
 
 // housingDist returns a conservative signed distance from p to the rotor
-// housing, and which part is nearest. Along Z the block repeats a cell of
-// side iron then chamber: the iron is solid to the outer wall, and the
-// chamber is a hollow shell following the epitrochoid. The distance is
-// divided by the steepest slope of the waist so it never overstates.
+// housing, and which part is nearest. The block is one solid prism out to the
+// outer wall with a chamber hollowed out of it for each rotor, so side irons
+// and housings join without a jump. The distance is divided by the steepest
+// slope of the waist so it never overstates.
 func (rb *RotaryBlock) housingDist(p maths.Vec) (float64, Feature) {
 	halfZ := rb.bounds.Max.Z
 	pitch := rb.spec.ChamberWidthM + rb.spec.IronThicknessM
-	axial := math.Abs(p.Z) - halfZ
-	r := math.Hypot(p.X, p.Y)
-	theta := math.Atan2(p.Y, p.X)
-	outerR := rb.epitrochoidRadius(theta) + rb.spec.WallThicknessM
-	innerR := rb.epitrochoidRadius(theta)
+	wall := rb.waist(math.Hypot(p.X, p.Y), math.Atan2(p.Y, p.X))
+	block := extrude(wall-rb.spec.WallThicknessM, math.Abs(p.Z)-halfZ)
 
-	// Map Z into repeating [side iron | chamber] cell.
-	localZ := p.Z + halfZ
-	if localZ < 0 {
-		localZ = 0
-	} else if localZ > 2*halfZ {
-		localZ = 2 * halfZ
-	}
-	cellZ := math.Mod(localZ, pitch)
-	inIron := cellZ < rb.spec.IronThicknessM || localZ >= float64(rb.spec.RotorCount)*pitch
+	// The nearest chamber along the axis, measured from the first iron's face.
+	alongZ := p.Z + halfZ
+	first := rb.spec.IronThicknessM + rb.spec.ChamberWidthM*0.5
+	nth := math.Min(math.Max(math.Round((alongZ-first)/pitch), 0), float64(rb.spec.RotorCount-1))
+	chamber := extrude(wall, math.Abs(alongZ-first-nth*pitch)-rb.spec.ChamberWidthM*0.5)
 
-	var radial float64
 	feat := FeatureHousing
-	if inIron {
-		radial = r - outerR
+	cellZ := math.Mod(math.Min(math.Max(alongZ, 0), 2*halfZ), pitch)
+	if cellZ < rb.spec.IronThicknessM || alongZ >= float64(rb.spec.RotorCount)*pitch {
 		feat = FeatureIron
-	} else {
-		// Hollow epitrochoid chamber wall.
-		radial = math.Max(r-outerR, innerR-r)
 	}
-	// Conservative Lipschitz scale for the cos(2*theta) waist slope.
-	slope := math.Hypot(1, 2*rb.spec.EccentricityM/math.Max(rb.spec.GeneratingRadM, 1e-6))
-	raw := math.Hypot(math.Max(radial, 0), math.Max(axial, 0)) + math.Min(math.Max(radial, axial), 0)
-	return raw / slope, feat
+	return math.Max(block, -chamber) / rb.steepness(), feat
 }
 
 // Distance returns the conservative signed distance estimate at point.

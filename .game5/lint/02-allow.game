@@ -1,1 +1,4 @@
 allow scene/texture/boards.go words
+
+# the marks round its footer have a ! in them; the prose has none
+allow README.md exclaim

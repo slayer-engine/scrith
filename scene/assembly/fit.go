@@ -3,6 +3,7 @@
 package assembly
 
 import (
+	"fmt"
 	"math"
 
 	"github.com/slayer-engine/scrith/maths"
@@ -95,9 +96,23 @@ func (i *FitIssue) compare(quantity, unit string, measured, limit float64, minim
 	if (minimum && measured < limit) || (!minimum && measured > limit) {
 		i.Status = FitViolation
 		if i.Message == "" {
-			i.Message = quantity + " outside tolerance"
+			i.Message = quantity + " outside tolerance: " + missedBy(unit, measured, limit, minimum)
 		}
 	}
+}
+
+// missedBy writes what was measured, what was allowed and how far apart the two are. Lengths
+// are written in millimetres.
+func missedBy(unit string, measured, limit float64, minimum bool) string {
+	if unit == "m" {
+		unit, measured, limit = "mm", measured*1000, limit*1000
+	}
+	bound, side, by := "at most", "over", measured-limit
+	if minimum {
+		bound, side, by = "at least", "short", limit-measured
+	}
+	return fmt.Sprintf("%.4g %s, %s %.4g %s, %.4g %s %s", measured, unit, bound, limit, unit,
+		by, unit, side)
 }
 
 // valid checks the mount frame and optional cylinder geometry.

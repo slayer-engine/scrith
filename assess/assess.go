@@ -109,6 +109,13 @@ func (m Measurement) Violated() bool {
 	return m.Measured > m.Limit
 }
 
+// Amount is a number with a name and a unit, held against no limit.
+type Amount struct {
+	Quantity string
+	Unit     string
+	Value    float64
+}
+
 // Finding is one structured spatial, geometric, or fit observation returned by
 // a Criterion.
 type Finding struct {
@@ -117,8 +124,11 @@ type Finding struct {
 	PartPath    string
 	Region      Region
 	Measurement Measurement
-	Message     string
-	Hint        string
+	// Remedy is how much it would take to put this right, where that is a number: how far
+	// a part has to move. The Hint says the rest.
+	Remedy  Amount
+	Message string
+	Hint    string
 }
 
 // PartRef identifies one part returned by a Subject query. Value carries the

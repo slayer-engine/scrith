@@ -1,11 +1,16 @@
 package assembly
 
 import (
+	"fmt"
 	"math"
 	"strings"
 
 	"github.com/slayer-engine/scrith/maths"
 )
+
+// offAxis is how far aside, in metres, and tipped, in radians, the offset of an exported
+// cylinder may be and still count as along its axis.
+const offAxis = 1e-8
 
 // MountRef names a mount by the child it is on.
 type MountRef struct {
@@ -164,9 +169,12 @@ func exportMount(path string, exp ExportedMount, found resolvedMount, duplicate 
 	result.compare("position-error", "m", found.Frame.Origin.Sub(exp.Expected.Frame.Origin).Len(), t.MaxPosErrM, false)
 	angle := rotationAngle(found.Frame.Orientation, exp.Expected.Frame.Orientation)
 	if c != nil {
-		if math.Hypot(exp.Offset.Origin.X, exp.Offset.Origin.Y) > 1e-8 ||
-			axisAngle(exp.Offset.Orientation.Out(maths.ZAxis), maths.ZAxis) > 1e-8 {
-			return found, violation(name, "cylindrical export offset must preserve its axis")
+		aside := math.Hypot(exp.Offset.Origin.X, exp.Offset.Origin.Y)
+		tipped := axisAngle(exp.Offset.Orientation.Out(maths.ZAxis), maths.ZAxis)
+		if aside > offAxis || tipped > offAxis {
+			return found, violation(name, fmt.Sprintf("cylindrical export offset must preserve "+
+				"its axis: %.4g mm aside and %.4g rad tipped, at most %.4g mm and %.4g rad",
+				aside*1000, tipped, offAxis*1000, offAxis))
 		}
 		shift := exp.Offset.Origin.Z
 		copied := *c

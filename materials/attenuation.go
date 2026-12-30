@@ -175,13 +175,14 @@ func (kind Material) Passes(energy, thickness float64) (float64, error) {
 		return 0, refuse("%s has no attenuation at %v MeV",
 			kind.name, energy)
 	}
-	if kind.density == 0 {
-		return 0, refuse("%s has no density cited", kind.name)
+	density, err := kind.Density()
+	if err != nil {
+		return 0, err
 	}
 	if negative(thickness) {
 		return 0, refuse("%s through a thickness of %v m",
 			kind.name, thickness)
 	}
-	return math.Exp(-stop.muOverRho * kind.density *
+	return math.Exp(-stop.muOverRho * density *
 		thickness * centimetres), nil
 }

@@ -18,7 +18,8 @@ a clearing.
 Each stone stands upright on the ground's normal, turned as drawn, and
 sinks by a share of its height that grows with its length. Walls are
 stacked whole along their lines, course on course, through any clearing.
-A strew that cannot be laid is refused with `ErrStrew`, saying which wall
+A strew that cannot be laid is refused with `ErrStrew`, saying which number
+is wrong and what it should be, which wall
 and why, or how many stones it may lay.
 
 **Where it sits.** Imported by `session` (`ground_strew.go`) and `set`

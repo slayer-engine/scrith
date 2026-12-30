@@ -79,8 +79,8 @@ func TestAFormulaKnowsItsMass(t *testing.T) {
 //	added: 2026-12-10
 func TestAMaterialKeepsItsNameFormulaAndDensity(t *testing.T) {
 	made := ice(t)
-	if made.Name() != "ice" || made.Density() != 0.92 || made.made.Mass() != water(t).Mass() {
-		t.Errorf("ice is %q at %v, weighing %v", made.Name(), made.Density(), made.made.Mass())
+	if made.Name() != "ice" || weight(made) != 0.92 || made.made.Mass() != water(t).Mass() {
+		t.Errorf("ice is %q at %v, weighing %v", made.Name(), weight(made), made.made.Mass())
 	}
 }
 

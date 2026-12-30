@@ -67,7 +67,7 @@ func TestNamedNickelAluminiumBronzeCarriesCompositionDensityAndEstimate(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	if kind.Density() != 7.64 || kind.DensityFrom().Paper() == "" {
+	if weight(kind) != 7.64 || kind.DensityFrom().Paper() == "" {
 		t.Fatal("missing cited density")
 	}
 	wanted := map[string]float64{"Cu": .815, "Al": .09, "Ni": .045, "Fe": .04, "Mn": .01}

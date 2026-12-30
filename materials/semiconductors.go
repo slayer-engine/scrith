@@ -4,11 +4,14 @@ package materials
 // complex-index interface as metals. These are not complete photovoltaic
 // coatings, junctions, electrical models or cell-stack prescriptions.
 var semiconductors = map[string]page{
-	"gallium-arsenide": {parts: map[string]float64{"Ga": 1, "As": 1}, sight: []row{
-		{Red, 619.9, 3.878, .211, "gallium arsenide", "main/GaAs/nk/Aspnes.yml", aspnesGaAs, "0.6199 3.878 0.211"},
-		{Green, 539.1, 4.100, .320, "gallium arsenide", "main/GaAs/nk/Aspnes.yml", aspnesGaAs, "0.5391 4.100 0.320"},
-		{Blue, 459.2, 4.694, .696, "gallium arsenide", "main/GaAs/nk/Aspnes.yml", aspnesGaAs, "0.4592 4.694 0.696"},
-	}},
+	"gallium-arsenide": {parts: map[string]float64{"Ga": 1, "As": 1},
+		bulk: &bulkRow{5.3176, "Wikipedia, Gallium arsenide, read 2026-12-28",
+			"gallium arsenide", "Haynes, CRC Handbook of Chemistry and Physics, p. 4.64",
+			"5.3176 g/cm3"}, sight: []row{
+			{Red, 619.9, 3.878, .211, "gallium arsenide", "main/GaAs/nk/Aspnes.yml", aspnesGaAs, "0.6199 3.878 0.211"},
+			{Green, 539.1, 4.100, .320, "gallium arsenide", "main/GaAs/nk/Aspnes.yml", aspnesGaAs, "0.5391 4.100 0.320"},
+			{Blue, 459.2, 4.694, .696, "gallium arsenide", "main/GaAs/nk/Aspnes.yml", aspnesGaAs, "0.4592 4.694 0.696"},
+		}},
 }
 
 // aspnesGaAs identifies the measured sample behind this bulk optical proxy.

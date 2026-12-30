@@ -1,150 +1,96 @@
-# Agent Sculpting Prompts for Scrith
+# Asking for a sculpture
 
-![BNR32 rear-quarter assembly study authored with Scrith Warp Coons shells, UV shutline grooves, hollow tube tail-lamp sockets, profile-sweep spoiler, and concave 5-spoke forged wheel, rendered via ordinary slayer draw.](media/r32-rear-quarter.jpg)
+![A grey Nissan Skyline R32, seen from behind and to one side, on a pale floor. It has two pairs of round red lamps with an orange one between them, a spoiler standing on two feet, spoked wheels, blue glass and one bright exhaust pipe.](media/r32-rear-quarter.jpg)
 
-_Hero proof rendered via ordinary `slayer draw` from pure Manufactory YAML
-(`manufactory/doc/examples/bnr32-rear-quarter.yaml`): blistered Coons rear
-fender with 2.5 mm UV shutlines, rolled wheel arch, handed concave 5-spoke
-wheel, hollow Warp tail-lamp stack, and wrap-around pedestal spoiler._
+An agent made that, from photographs, out of [`warp`](../scene/shape/warp/PACKAGE.md). It had
+one of these two prompts to go by.
 
-Scrith is an **agent-first** geometry engine: its constructors, refusal errors,
-built-in verification helpers, and Scrooge level-of-detail hierarchy are
-co-designed with the prompts that drive them. Every `warp.*` symbol referenced
-in this document is compile-checked against package `scene/shape/warp` by
-`TestSculptingPromptsMatchExportedWarpSymbols` so prompts and code stay in lockstep.
+It doesn't help to tell an agent to be careful. It helps to tell it what to do first, what to
+make things out of, and how it will know when it's done. There's a prompt here for a whole thing
+with a lot of parts, and one for a single part. Copy it, fill in the words in the angle brackets,
+and send it.
 
-## Core Principle: Groups + Scrooge Instead of Monolithic Grids
+[A test](../scene/shape/warp/prompt_sync_test.go) looks up every `warp` name on this page in the
+code, so none of them has gone out of date.
 
-Do not cram an entire multi-metre vehicle or machine plus millimetre-scale
-hardware (panel shutlines, cooling gills, tail-lamp sockets, tapered wheel
-spokes, brake rotors) into a single fine voxel lattice. Monolithic fine grids
-trip the `1 << 20` triangle guardrail (`fitted voxel surface exceeds ...`) and
-smear sharp creases across lattice cells.
-
-Instead, decompose by **mate points**:
-
-- **Model:** a top-level host object (e.g., vehicle chassis and primary body shell).
-- **SolidGroup:** any multi-component sub-unit that mates onto a host object via
-  explicit `warp.MateFrame` attachment frames (wheel+brake, tail-lamp socket
-  stack, headlamp housing, pedestal spoiler, louvered quarter panel, exhaust).
-- **Scrooge LOD (`scrith/maths/strategies/scrooge`):** wrap groups in
-  `warp.NewSolidGroup`, which implements `scrooge.Node`. Distant camera footprints
-  pay only for the coarse `Aggregate()`, while hero close-ups expand lazily
-  into full sub-group detail.
-
-## Capability-to-Prompt Matrix
-
-| Sculpting requirement | Live Scrith constructor / helper | Built-in check / refusal |
-|---|---|---|
-| Curved pipes, hollow ducts, smooth rails | `warp.NewCurve`, `warp.NewSweep` | `warp.ErrCurvaturePinch`, `warp.ErrSelfOverlap`, `warp.ErrMouthInterference` |
-| Straight/tapered rods, wheel barrels, 5-spokes, lamp rings, exhaust tips | `warp.NewTube` (analytic `shape.Hitter`, zero axial bounds bloat) | `warp.CheckEnvelope` catches proud spokes/hardware in mm |
-| Wing blades, mirror pods, raked finishers, tapered rounded profiles | `warp.NewProfileSweep`, `warp.RoundedRect` | `warp.ErrInvalidProfile`, `warp.ErrInvalidRake` |
-| Smooth fender blisters, intake fillets, organic blends | `warp.NewSmoothUnion`, `warp.NewSmoothDifference`, `warp.NewSmoothIntersection` | Proven 1-Lipschitz; conservative expanded bounds |
-| Crowned exterior panels, flying buttresses, wrap-around lamps | `warp.NewCoonsShell`, `warp.ShellInward`, `warp.ShellOutward`, `warp.ShellCentered` | `warp.ErrCornerMismatch`, `warp.ErrPatchFold`, `warp.ErrInvalidShell` |
-| Crisp 2.5 mm shutlines, angled quarter cooling gills, engine deck louvers | `warp.Groove`, `warp.SlotArray` (on `warp.CoonsShellSpec`) | `warp.ErrInvalidGroove`; evaluated in patch UV with zero voxel stair-stepping |
-| Explicit local fascia/axle attachment frames | `warp.NewMateFrame`, `warp.IdentityMate` | `warp.ErrInvalidMate` |
-| Hierarchical mated sub-groups with Scrooge LOD | `warp.NewSolidGroup`, `warp.SolidGroupSpec`, `warp.PartSpec` | `scrooge.Frugal` contract at near and far footprints |
-| Automated socket/bore/protrusion verification | `warp.ProbeSeat`, `warp.CheckEnvelope` | `warp.ErrEnvelopeExceeded`, `warp.SeatReport.OK` |
-| Non-fatal spatial linting & recursive refinement | `warp.SharpExteriorEdgeCriterion`, `warp.SeamOverlapCriterion`, `warp.EnvelopeCriterion`, `warp.SeatOpennessCriterion`, `warp.FrugalLODCriterion`, `SolidGroup.PartsIn`, `SolidGroup.Assess` | Shared `scrith/assess.Report` + `Report.Delta` proving improvement |
-| Crisp creases on contoured scalar fields | `voxel.FieldFinish` (`CreaseAngle` > 0) | Safe refinement cancels degenerate splits automatically |
-
-## Non-Fatal Spatial Linting & Recursive Refinement (`scrith/assess`)
-
-Constructors fail fast only on mathematical invalidity (NaNs, zero tangents,
-patch folds). Craft and manufacturing defects — razor-sharp 0 mm edges on
-exterior coachwork, unintended seam overlap, protruding wheel spokes, or
-oversized monolithic parts — are audited non-fatally through `scrith/assess`:
-
-1. Build a family `assess.Suite` (`manufactory/assess.VehicleCoachworkSuite`,
-   `TurbomachinerySuite`, `RigSuite`, or `MechanicalSuite`), all returning the
-   same `scrith/assess.Report` and `scrith/assess.Finding` types.
-2. Run `report, err := group.Assess(ctx, suite)`. For each finding, slice
-   the implicated parts via `group.PartsIn(f.Region.Area)` (and render a
-   close-up centred on `f.Region.Focus` when inspecting visuals).
-3. Follow each finding's self-describing `Hint` (for example, wrapping sharp
-   joined sheets into `warp.NewSmoothUnion` or splitting an oversized monolith
-   into mated sub-groups for Scrooge LOD), re-run `suite.AssessPass`, and
-   verify `report.Delta(prev).Improved()`.
-
----
-
-## Prompt Template 1: Multi-Pass Assembly-First Vehicle / Machine Study
-
-Use this template when directing an agent to sculpt a complex multi-part object
-(car, aircraft, industrial assembly) from reference photographs:
+## A whole thing: a car, an aeroplane, a machine
 
 ```markdown
-Build a stock <SUBJECT> study in a new working directory from the reference
-photographs in <REF_DIR>. Keep trim strictly stock to the photographs; list any
-deliberate deviation up front.
+Build <THING> in a new folder, from the photographs in <FOLDER>. Make it as it is in them. If you
+change anything or leave it out, say so at the start.
 
-1. Reference inventory and shared datum:
-   - Inspect EVERY supplied reference photograph before writing a single
-     coordinate. Log an explicit view-by-view inventory (lamp layout, lens
-     colours, pillar/arch creases, spoiler mounts, wheel spoke profile).
-   - Place the primary reference midpoint (e.g., midpoint of axles) at Z = 0,
-     ground at Y = 0, forward along -Z, symmetric across X = 0.
-   - Define every major attachment point once as a checked `warp.NewMateFrame`
-     (front/rear axle hubs, lamp pockets, spoiler pedestals, gill/louver panels,
-     exhaust ports) driven from one chassis/dimension struct.
+1. Look before you measure.
+   - Open every photograph first. For each, write down what it shows that the others don't: where
+     the lamps are and what colour, where the creases run, how the wheels and spoiler are made.
+   - Decide where zero is. The ground is y = 0, forward is negative z, and the middle is x = 0.
+     For a car, z = 0 is half way between the axles.
+   - Wherever one thing goes on another, make a `warp.NewMateFrame`: hubs, lamps, panels, spoiler,
+     exhausts. Work them all out from one set of dimensions.
 
-2. Decompose into mated assemblies (treat limits as architecture signals):
-   - Hitting the voxel triangle cap or `manufactory.part-oversized` advisory is
-     a signal to split into smaller mated sub-groups (`warp.NewSolidGroup` +
-     `warp.MateFrame`) so Scrooge LOD budgets each detail area independently —
-     never coarsen resolution until detail vanishes.
-   - Real stamped vehicles and machined parts rarely have 0 mm razor edges; even
-     boxy silhouettes use 3–8 mm bend radii. Blend adjacent exterior panels with
-     `warp.NewSmoothUnion` / `warp.NewSmoothDifference` or wrap them as one
-     crowned `warp.NewCoonsShell` instead of abutting flat sharp-edged sheets.
-   - Author panel shutlines and cooling slots analytically in UV with
-     `warp.Groove` and `warp.SlotArray` on `warp.CoonsShellSpec`.
-   - Author turned barrels, lamp sleeves, and exhaust tips with `warp.NewTube`
-     (analytic first-hit, zero axial bounds bloat).
-   - Author tapered flat-faced wheel spokes, wings, raked finishers, and mirror
-     pods with `warp.NewProfileSweep` and `warp.RoundedRect`.
+2. Make it of parts.
+   - What a mechanic would call a part is a part, on its own mate. A wheel with its brake is a
+     `warp.NewSolidGroup`, and so is a lamp with its socket.
+   - If one is too big or has too much surface (`manufactory.part-oversized`), split it. Never
+     make it coarser until the detail is gone.
+   - Nothing that was pressed or cast has a sharp edge. Even a boxy car has corners of 3 to 8 mm.
+     Melt panels together with `warp.NewSmoothUnion`, or make them one skin with
+     `warp.NewCoonsShell`. Don't stand flat sheets edge to edge.
+   - Cut the gaps round doors and the slots of vents into the skin, with `warp.Groove` and
+     `warp.SlotArray` in the `warp.CoonsShellSpec`.
+   - What was turned on a lathe is a `warp.NewTube`. What has flat faces and gets thinner, like a
+     spoke, a wing or a mirror, is a `warp.NewProfileSweep` of a `warp.RoundedRect`.
 
-3. Mandatory spatial lint & visual refinement loop (save every pass immutably):
-   - Run the family `assess.Suite` (`warp.SharpExteriorEdgeCriterion`,
-     `warp.SeamOverlapCriterion`, `warp.EnvelopeCriterion`,
-     `warp.SeatOpennessCriterion`, `warp.FrugalLODCriterion`). Inspect every
-     finding with `SolidGroup.PartsIn(f.Region.Area)`, refine, and confirm
-     `report.Delta(prev).Improved()` before moving on.
-   - Pass 1 (Naked clay + glossy reflection strip): render 6 fixed orthographic
-     and 3/4 views plus 1 close-up in matte clay AND dark gloss under an
-     overhead softbox reflection strip BEFORE adding lamps, trim, or badges.
-   - Pass 2 (Single sub-assembly proof): build ONE rear lamp (or critical detail
-     assembly) first. Verify with `warp.ProbeSeat` and `warp.CheckEnvelope` plus
-     a grazing close-up render before mirroring. Keep lenses non-emissive or
-     softly lit so specular depth reads clearly.
-   - Pass 3 (Mated finish + coupling test): stage all mated assemblies in finish
-     materials, confirm zero spatial-lint blockers, and run an independent
-     multi-axis parameter perturbation test asserting mated frames track cleanly.
+3. Look, ask, mend, and look again. Keep every pass, and never draw over the one before.
+   - After each change, assess it with `warp.SharpExteriorEdgeCriterion`,
+     `warp.SeamOverlapCriterion`, `warp.EnvelopeCriterion`, `warp.SeatOpennessCriterion` and
+     `warp.FrugalLODCriterion`. For each finding, look at `group.PartsIn(finding.Region.Area)`
+     and mend what's there. Go on when `report.Delta(before).Improved()` is true.
+   - Pass 1 is the bare shape, with no lamps or trim. Draw six fixed views and a close one in
+     matte clay, and again in dark gloss under one long strip of light.
+   - Pass 2 is one lamp, or whatever is hardest, before you make its twin. Check it with
+     `warp.ProbeSeat` and `warp.CheckEnvelope`. Draw it close, lit from low down, and switched
+     off or nearly.
+   - Pass 3 is all of it in its real colours, with no violations left. Then change several
+     dimensions at once and make it again. What's fixed together has to have moved together.
 ```
 
----
-
-## Prompt Template 2: Isolated Component Sub-Assembly (Lamp, Wheel, Spoiler, Gill Panel)
-
-Use this template when building or refining a reusable assembly that mates onto
-a larger host object:
+## One part: a lamp, a wheel, a spoiler
 
 ```markdown
-Author <ASSEMBLY_NAME> in its own local frame centered on its mounting datum
-(`Z` = outward mounting normal, `Y` = local up, `Z = 0` = host seating plane):
+Make <PART> on its own, to go on <WHAT IT GOES ON>. Zero is the middle of where it's fixed, z
+points out, y is up, and z = 0 is the face it sits against.
 
-1. Build every turned sleeve, tapered spoke, or hollow socket with `warp.NewTube`,
-   every profiled blade or raked finisher with `warp.NewProfileSweep`, and every
-   double-curved outer cover or louvered panel with `warp.NewCoonsShell` and
+1. Sleeves, sockets and round spokes are a `warp.NewTube`. Blades and trim are a
+   `warp.NewProfileSweep`. A curved cover, or a panel with slots, is a `warp.NewCoonsShell` with a
    `warp.SlotArray`.
-2. Wrap the component hierarchy in `warp.NewSolidGroup` with accurate `Albedo`,
-   `Emission`, and `Grain` metadata on each `warp.PartSpec`.
-3. Prove fit before mating:
-   - `warp.CheckEnvelope` against the host pocket or tire-sidewall bounding box.
-   - `warp.ProbeSeat` confirming real bore openness, wall engagement, seating
-     depth, and zero proud faces past `z = +clearance`.
-   - `scrooge.Frugal` passing at close-up (1 mm), medium (2 cm), and distant
-     (50 cm) footprints.
-4. Render straight-on and grazing 3/4 close-ups under an overhead reflection
-   strip before mating into the host vehicle or scene.
+2. Put them in a `warp.NewSolidGroup`. Give each `warp.PartSpec` its true `Albedo`, `Emission` and
+   `Grain`: the colour it gives back, the light it gives off, how big its smallest detail is.
+3. Prove that it fits.
+   - `warp.CheckEnvelope` against the hole it goes in. For a wheel, that's the inside of the tyre.
+   - `warp.ProbeSeat` for every hole. It's open, it has a wall, it's deep enough, and nothing
+     sticks up in front of it.
+   - `scrooge.Frugal` close by (1 mm), further off (2 cm) and far away (50 cm).
+4. Draw it from straight in front, and from low down on one side, under one long strip of light.
+   Then put it on.
 ```
+
+## Why they say what they say
+
+**Parts,** because one fine grid can't hold a car and the gap round its door. The car is four and a
+half metres long, and the gap is two and a half millimetres. A part of its own gets as much detail
+as it needs, and from far away it costs next to nothing. All that's left of it there is its
+`Albedo`, its `Emission` and its size.
+
+**Mates,** because a number that's written down twice will be changed once.
+
+**Dark and shiny, under a strip of light,** because clay shows you the shape, and a reflection shows
+you the dents.
+
+**One thing at a time, and keep every pass,** because "better" only means something if you can put
+the two side by side.
+
+[Machines, and things that grew](warp-mechanical-and-organic.md) says which piece of `warp` is good
+for what. An agent that has never used it should make [the lamp](warp-authoring.md) first. And
+[Manufactory](https://github.com/slayer-engine/manufactory) has suites of these checks ready made,
+with the limits already in them: `VehicleCoachworkSuite`, `TurbomachinerySuite`, `RigSuite` and
+`MechanicalSuite`.

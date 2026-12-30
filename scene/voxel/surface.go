@@ -8,7 +8,10 @@ import (
 	"github.com/slayer-engine/scrith/scene/shape"
 )
 
-// PaintedSurface is the exterior occupied surface with one palette entry.
+// PaintedSurface is the exterior occupied surface with one palette entry. What Mesh is depends
+// on who made it. Surface, and FittedSurface with no smoothing, give a *shape.MeshGroup of
+// flat cube faces. FittedSurface otherwise, FittedSurfaceWith a smoother, FieldSurface and
+// FieldSurfaceWith give one *shape.Mesh with shared normals.
 type PaintedSurface struct {
 	Paint Voxel
 	Mesh  shape.Shape

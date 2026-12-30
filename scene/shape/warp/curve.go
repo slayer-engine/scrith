@@ -261,23 +261,27 @@ func (curve *Curve) Nearest(at maths.Vec) NearestPoint {
 // parameter u in [0, 1], closest point and squared distance.
 func (curve *Curve) nearestRaw(at maths.Vec) (int, float64, maths.Vec,
 	float64) {
-	bestSeg := 0
-	bestU := 0.0
-	bestPt := curve.segments[0].p0
+	return curve.nearestAmong(at, curve.whole())
+}
+
+// nearestAmong is nearestRaw over one stretch of the curve.
+func (curve *Curve) nearestAmong(at maths.Vec, part stretch) (int, float64,
+	maths.Vec, float64) {
+	firstSeg, firstSub := curve.subSpan(part.first)
+	bestSeg := part.first / subSpansPerSegment
+	bestU := firstSub.u0
+	bestPt := firstSeg.eval(bestU)
 	bestSq := distSq(at, bestPt)
 
 	// Seed upper bound from every sub-span endpoint so distant segments prune
 	// immediately before refinement.
-	for i := range curve.segments {
-		seg := &curve.segments[i]
-		for k := range seg.subs {
-			cand := seg.subs[k].c3
-			if d2 := distSq(at, cand); d2 < bestSq {
-				bestSq = d2
-				bestSeg = i
-				bestU = seg.subs[k].u1
-				bestPt = cand
-			}
+	for i := part.first; i < part.end; i++ {
+		_, sub := curve.subSpan(i)
+		if d2 := distSq(at, sub.c3); d2 < bestSq {
+			bestSq = d2
+			bestSeg = i / subSpansPerSegment
+			bestU = sub.u1
+			bestPt = sub.c3
 		}
 	}
 
@@ -287,6 +291,9 @@ func (curve *Curve) nearestRaw(at maths.Vec) (int, float64, maths.Vec,
 			continue
 		}
 		for k := range seg.subs {
+			if n := i*subSpansPerSegment + k; n < part.first || n >= part.end {
+				continue
+			}
 			sub := &seg.subs[k]
 			if boxDistSq(at, sub.box) > bestSq {
 				continue
@@ -549,17 +556,17 @@ func doubleReflect(p0 maths.Vec, axes maths.Orientation,
 	const minReflectSq = 1e-30
 	v1 := p1.Sub(p0)
 	c1 := v1.Dot(v1)
-	rL := axes.X
-	tL := axes.Z
+	// The two reflections form one rotation. Near a stored sample the
+	// chord can vanish while rounding leaves a usable-looking second
+	// normal. A lone reflection would reverse a transverse axis.
+	rNext := axes.X
 	if c1 > minReflectSq {
-		rL = rL.Sub(v1.Scale((2 * v1.Dot(rL)) / c1))
-		tL = tL.Sub(v1.Scale((2 * v1.Dot(tL)) / c1))
-	}
-	v2 := t1.Sub(tL)
-	c2 := v2.Dot(v2)
-	rNext := rL
-	if c2 > minReflectSq {
-		rNext = rL.Sub(v2.Scale((2 * v2.Dot(rL)) / c2))
+		rL := axes.X.Sub(v1.Scale((2 * v1.Dot(axes.X)) / c1))
+		tL := axes.Z.Sub(v1.Scale((2 * v1.Dot(axes.Z)) / c1))
+		v2 := t1.Sub(tL)
+		if c2 := v2.Dot(v2); c2 > minReflectSq {
+			rNext = rL.Sub(v2.Scale((2 * v2.Dot(rL)) / c2))
+		}
 	}
 	// Re-orthogonalize against exact t1 to prevent floating-point drift.
 	xAxis := rNext.Sub(t1.Scale(rNext.Dot(t1))).Unit()

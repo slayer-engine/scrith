@@ -89,9 +89,9 @@ func TestTheXRayMaterialsAreTheirQuotedRows(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if kind.Density() != cell {
+		if weight(kind) != cell {
 			t.Errorf("%s: density %v, the table's cell is %v",
-				name, kind.Density(), cell)
+				name, weight(kind), cell)
 		}
 		if dense.Release() != nist || dense.Paper() != hubbell {
 			t.Errorf("%s: its density is cited to %q, %q", name,
@@ -378,9 +378,6 @@ func TestTheOtherMetalsCarryNoXRayRow(t *testing.T) {
 		}
 		if _, there := kind.Attenuations().At(FilmEnergy); there {
 			t.Errorf("%s has an x-ray row with none cited", name)
-		}
-		if kind.DensityFrom() != (Source{}) {
-			t.Errorf("%s has a density source with none cited", name)
 		}
 		_, err = kind.Passes(FilmEnergy, 0.01)
 		if err == nil {

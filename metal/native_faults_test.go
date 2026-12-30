@@ -59,7 +59,7 @@ func TestNativeBoundaryFailuresRemainErrors(t *testing.T) {
 //	anti-test of: TestNativeBoundaryFailuresRemainErrors
 //	added: 2026-12-10
 func TestAHealthyDeviceGivesTheNativeCallsNoError(t *testing.T) {
-	points, err := Open(first, "first")
+	points, err := Open(firstNumber, "first")
 	requireDevice(t, err)
 	defer points.Close()
 	if _, err := points.Points([][3]float32{{1, 0, 0}}, nil); err != nil {
@@ -92,7 +92,7 @@ func TestAHealthyDeviceGivesTheNativeCallsNoError(t *testing.T) {
 func checkNativeBoundaryFault(t *testing.T, mode string) {
 	t.Helper()
 	if mode == "no-device" {
-		_, one := Open(first, "first")
+		_, one := Open(firstNumber, "first")
 		_, two := OpenSession(twoSteps, "twice")
 		_, three := OpenNoise()
 		for _, err := range []error{one, two, three} {
@@ -141,7 +141,7 @@ func checkNativeBoundaryFault(t *testing.T, mode string) {
 	if mode == "command-error" {
 		want = "injected command failure"
 	}
-	points, err := Open(first, "first")
+	points, err := Open(firstNumber, "first")
 	requireDevice(t, err)
 	defer points.Close()
 	if _, err := points.Points([][3]float32{{1, 0, 0}}, nil); err == nil || !strings.Contains(err.Error(), want) {

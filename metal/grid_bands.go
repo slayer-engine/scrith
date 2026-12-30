@@ -118,6 +118,9 @@ type bandDrawing struct {
 // the slice place gives it and handed to consume while the next draws.
 func (drawing *bandDrawing) draw(place func(first, down int) []float32,
 	consume func(first, down int, samples []float32) error) (err error) {
+	if err := turn(); err != nil {
+		return err
+	}
 	marks := newFirstBandMemory()
 	drawing.memory = &marks
 	defer func() { drawing.memory = nil }()

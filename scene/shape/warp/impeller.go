@@ -43,11 +43,37 @@ type ImpellerSpec struct {
 	FeatureBlade Feature
 }
 
+// The shape's own numbers, which the distance and its bound both use.
+const (
+	// hubTaper is the share of the hub's radius lost from the backplate to the nose.
+	hubTaper = 0.64
+	// bladeRoot is where a blade's backsweep begins, as a share of HubRadius.
+	bladeRoot = 0.35
+	// bladeTaper is the share of the half width lost from a blade's root to its tip.
+	bladeTaper = 0.32
+)
+
+// bladeSpan is the radius over which a blade sweeps back and tapers.
+func bladeSpan(spec ImpellerSpec) float64 {
+	return math.Max(spec.TipRadius-spec.HubRadius*bladeRoot, 1e-6)
+}
+
+// bladeSlope is the most that a blade's undivided distance can change per metre. Across the
+// blade it grows by one sideways and by at most p outward, from the half sector and the
+// twist. Its span grows by one outward, or along the axis with q more for the taper.
+func bladeSlope(spec ImpellerSpec) float64 {
+	span := bladeSpan(spec)
+	p := math.Pi/float64(spec.BladeCount) + 2*math.Abs(spec.SweepAngle)*spec.TipRadius/span
+	q := bladeTaper * spec.AxialWidth * 0.5 / span
+	return math.Max(math.Sqrt(1+p*p+q*q), p/2+math.Sqrt(1+p*p/4))
+}
+
 // Impeller is a checked periodic swept-blade solid implementing Solid.
 type Impeller struct {
 	spec         ImpellerSpec
 	sector       float64
-	lipschitz    float64
+	hubSlope     float64 // most the hub's distance grows per metre, before it is divided
+	lipschitz    float64 // most a blade's distance grows per metre, before it is divided
 	bounds       maths.Box
 	featureHub   Feature
 	featureBlade Feature
@@ -89,14 +115,13 @@ func NewImpeller(spec ImpellerSpec) (*Impeller, error) {
 		bladeFeat = FeatureBlade
 	}
 
-	// Conservative Lipschitz factor accounting for circumferential blade twist.
-	sweepFactor := math.Hypot(1, math.Abs(spec.SweepAngle))
 	halfW := spec.AxialWidth * 0.5
 	reach := spec.TipRadius + spec.BladeThickness*0.5
 	return &Impeller{
 		spec:         spec,
 		sector:       2 * math.Pi / float64(spec.BladeCount),
-		lipschitz:    sweepFactor,
+		lipschitz:    bladeSlope(spec),
+		hubSlope:     math.Hypot(1, 2*hubTaper*spec.HubRadius/spec.AxialWidth),
 		bounds:       maths.Box{Min: maths.V(-reach, -reach, -halfW), Max: maths.V(reach, reach, halfW)},
 		featureHub:   hubFeat,
 		featureBlade: bladeFeat,
@@ -106,42 +131,45 @@ func NewImpeller(spec ImpellerSpec) (*Impeller, error) {
 // Bounds returns the tight axis-aligned box enclosing the impeller.
 func (w *Impeller) Bounds() maths.Box { return w.bounds }
 
-// hubDistance evaluates a smoothly tapered nose hub along Z.
+// hubDistance evaluates a smoothly tapered nose hub along Z. The taper leans the side wall, so
+// the plain figure can grow faster than the places part; it is divided by the most it does.
 func (w *Impeller) hubDistance(p maths.Vec) float64 {
 	halfW := w.spec.AxialWidth * 0.5
 	r := math.Hypot(p.X, p.Y)
 	u := clampUnit((p.Z + halfW) / w.spec.AxialWidth)
 	// Parabolic taper from full HubRadius at backplate to 0.36*HubRadius at nose.
-	profileR := w.spec.HubRadius * (1.0 - 0.64*u*u)
+	profileR := w.spec.HubRadius * (1.0 - hubTaper*u*u)
 	radial := r - profileR
 	axial := math.Abs(p.Z) - halfW
-	return math.Hypot(math.Max(radial, 0), math.Max(axial, 0)) + math.Min(math.Max(radial, axial), 0)
+	return extrude(radial, axial) / w.hubSlope
 }
 
-// bladeDistance evaluates one periodic backswept blade via angular sector folding.
+// bladeDistance evaluates one periodic backswept blade via angular sector folding. The figure
+// is along an arc and not to the nearest face, so it is divided by bladeSlope.
 func (w *Impeller) bladeDistance(p maths.Vec) float64 {
 	halfW := w.spec.AxialWidth * 0.5
 	r := math.Hypot(p.X, p.Y)
-	u := clampUnit((r - w.spec.HubRadius*0.35) / math.Max(w.spec.TipRadius-w.spec.HubRadius*0.35, 1e-6))
+	u := clampUnit((r - w.spec.HubRadius*bladeRoot) / bladeSpan(w.spec))
 	// Fold azimuth into [-sector/2, +sector/2] around the swept blade centerline.
 	ang := math.Atan2(p.Y, p.X) - w.spec.SweepAngle*u*u
 	folded := math.Remainder(ang, w.sector)
 	arcDist := math.Abs(folded) * r
 
 	// Radial bounds (between hub core and outer tip) and axial shroud taper.
-	rIn := math.Max(0, w.spec.HubRadius*0.32-r)
-	rOut := math.Max(0, r-w.spec.TipRadius)
+	rIn := w.spec.HubRadius*0.32 - r
+	rOut := r - w.spec.TipRadius
 	radial := math.Max(rIn, rOut)
 	// Blade height tapers smoothly toward the exducer tip.
-	topZ := halfW * (1.0 - 0.32*u)
+	topZ := halfW * (1.0 - bladeTaper*u)
 	axial := math.Max(p.Z-topZ, -halfW-p.Z)
 
-	raw := math.Hypot(math.Max(arcDist-w.spec.BladeThickness*0.5, 0), math.Max(radial, axial)) +
-		math.Min(math.Max(arcDist-w.spec.BladeThickness*0.5, math.Max(radial, axial)), 0)
+	across, along := arcDist-w.spec.BladeThickness*0.5, math.Max(radial, axial)
+	raw := extrude(across, along)
 	return raw / w.lipschitz
 }
 
-// Distance returns the conservative signed distance estimate at point.
+// Distance returns a signed distance to the hub and blades that is 1-Lipschitz, being each
+// part's figure divided by the most it can change per metre. It is less than the true one.
 func (w *Impeller) Distance(point maths.Vec) float64 {
 	return math.Min(w.hubDistance(point), w.bladeDistance(point))
 }

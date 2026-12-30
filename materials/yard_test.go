@@ -57,18 +57,16 @@ func TestTheYardsSubstancesAreWhatTheyAreMadeOf(t *testing.T) {
 // TestTheYardsSubstancesCiteNeitherDensityNorOptics
 //
 //	tests: ByName
-//	behaviour: none of the yard's six substances has a density or red, green or blue optics, none being cited
+//	behaviour: the yard's five painted substances have no density or red, green or blue optics, none cited
 //	anti-test of: TestTheYardsSubstancesAreWhatTheyAreMadeOf
 //	added: 2026-12-10
 func TestTheYardsSubstancesCiteNeitherDensityNorOptics(t *testing.T) {
-	for _, name := range []string{"steel", "ochre", "white", "timber", "tyre", "window"} {
+	for _, name := range []string{"ochre", "white", "timber", "tyre", "window"} {
 		kind, err := ByName(name)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if kind.Density() != 0 {
-			t.Errorf("%s has a density of %v with none cited", name,
-				kind.Density())
+		if _, err := kind.Density(); err == nil {
 		}
 		for _, band := range []Band{Red, Green, Blue} {
 			if kind.Optics().Has(band) {

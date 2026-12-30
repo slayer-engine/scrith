@@ -1,5 +1,10 @@
 package materials
 
+import (
+	"slices"
+	"strings"
+)
+
 // The metals a thing can say it is made of, by name, with their optics
 // as the refractiveindex.info database release v2026-05-24 lists them
 // (cite the database as Polyanskiy, M. N. Refractiveindex.info database
@@ -148,36 +153,70 @@ func (leaf page) plain(name string, formula formula) (Material, error) {
 // metals of this file, with their optics, the yard's substances of
 // yard.go, with their formulas alone, and lead and water of xray.go,
 // with what they take from an x-ray beam. It refuses a name it does not
-// know, by name.
+// know, and lists the ones it does.
 func ByName(name string) (Material, error) {
-	for _, book := range []map[string]page{metals, alloys, semiconductors, yard, xrays} {
+	for _, book := range books() {
 		if leaf, known := book[name]; known {
 			return leaf.made(name)
 		}
 	}
-	return Material{}, refuse("no material %q", name)
+	every := namesOf(func(page) bool { return true })
+	return Material{}, refuse("no material %q; known are %s", name, strings.Join(every, ", "))
 }
 
-// metals are the pages of the six metals, by name. No bulk density is
-// cited here for any but aluminium; one comes with a source in a later
-// step, and Density answers nought until then.
+// books are every book of pages ByName looks in.
+func books() []map[string]page {
+	return []map[string]page{metals, alloys, semiconductors, yard, xrays}
+}
+
+// namesOf returns the names of the materials whose pages has is true of, in order.
+func namesOf(has func(leaf page) bool) []string {
+	var names []string
+	for _, book := range books() {
+		for name, leaf := range book {
+			if has(leaf) {
+				names = append(names, name)
+			}
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
+// weighable is the names of the materials a density is cited for, in order.
+func weighable() []string {
+	return namesOf(func(leaf page) bool { return leaf.dense != nil || leaf.bulk != nil })
+}
+
+// nistTable is where the metals' densities are read, the table aluminium's comes from in
+// xray.go, on another day.
+const nistTable = "NIST Standard Reference Database 126, Table 1 (nominal densities), read 2026-12-28"
+
+// weighed is an element's density in NIST's Table 1, with the row's cells in order.
+func weighed(name string, density float64, row string) *bulkRow {
+	return &bulkRow{density, nistTable, name + ", tab1.html", hubbell, row}
+}
+
+// metals are the pages of the six metals, by name, each with its density.
 var metals = map[string]page{
 	// Johnson and Christy's gold, the rows 0.6168, 0.5486 and 0.4714
 	// of main/Au/nk/Johnson.yml, the ones nearest the tracer's red,
 	// green and blue.
-	"gold": {parts: map[string]float64{"Au": 1}, sight: []row{
-		{Red, 616.8, 0.21, 3.272, "gold", "main/Au/nk/Johnson.yml", noble, "0.6168 0.21 3.272"},
-		{Green, 548.6, 0.43, 2.455, "gold", "main/Au/nk/Johnson.yml", noble, "0.5486 0.43 2.455"},
-		{Blue, 471.4, 1.31, 1.849, "gold", "main/Au/nk/Johnson.yml", noble, "0.4714 1.31 1.849"},
-	}},
+	"gold": {parts: map[string]float64{"Au": 1},
+		bulk: weighed("gold", 19.32, "79 Au Gold 0.40108 790.0 1.932E+01"), sight: []row{
+			{Red, 616.8, 0.21, 3.272, "gold", "main/Au/nk/Johnson.yml", noble, "0.6168 0.21 3.272"},
+			{Green, 548.6, 0.43, 2.455, "gold", "main/Au/nk/Johnson.yml", noble, "0.5486 0.43 2.455"},
+			{Blue, 471.4, 1.31, 1.849, "gold", "main/Au/nk/Johnson.yml", noble, "0.4714 1.31 1.849"},
+		}},
 	// Johnson and Christy's silver, the rows 0.6168, 0.5486 and 0.4714
 	// of main/Ag/nk/Johnson.yml, the ones nearest the tracer's red,
 	// green and blue.
-	"silver": {parts: map[string]float64{"Ag": 1}, sight: []row{
-		{Red, 616.8, 0.06, 4.152, "silver", "main/Ag/nk/Johnson.yml", noble, "0.6168 0.06 4.152"},
-		{Green, 548.6, 0.06, 3.586, "silver", "main/Ag/nk/Johnson.yml", noble, "0.5486 0.06 3.586"},
-		{Blue, 471.4, 0.05, 2.869, "silver", "main/Ag/nk/Johnson.yml", noble, "0.4714 0.05 2.869"},
-	}},
+	"silver": {parts: map[string]float64{"Ag": 1},
+		bulk: weighed("silver", 10.50, "47 Ag Silver 0.43572 470.0 1.050E+01"), sight: []row{
+			{Red, 616.8, 0.06, 4.152, "silver", "main/Ag/nk/Johnson.yml", noble, "0.6168 0.06 4.152"},
+			{Green, 548.6, 0.06, 3.586, "silver", "main/Ag/nk/Johnson.yml", noble, "0.5486 0.06 3.586"},
+			{Blue, 471.4, 0.05, 2.869, "silver", "main/Ag/nk/Johnson.yml", noble, "0.4714 0.05 2.869"},
+		}},
 	// Rakić and others' Brendel-Bormann fit of aluminium, the rows
 	// 6.1359e-01, 5.4147e-01 and 4.5833e-01 of main/Al/nk/Rakic-BB.yml,
 	// the ones nearest the tracer's red, green and blue. Its density
@@ -190,15 +229,17 @@ var metals = map[string]page{
 	// Rakić and others' Lorentz-Drude fit of beryllium, the rows
 	// 6.1045e-01, 5.4960e-01 and 4.6562e-01 of main/Be/nk/Rakic-LD.yml,
 	// the ones nearest the tracer's red, green and blue.
-	"beryllium": {parts: map[string]float64{"Be": 1}, sight: []row{
-		{Red, 610.45, 3.4188, 3.1684, "beryllium", "main/Be/nk/Rakic-LD.yml", rakic, "6.1045e-01 3.4188e+00 3.1684e+00"},
-		{Green, 549.6, 3.3455, 3.1517, "beryllium", "main/Be/nk/Rakic-LD.yml", rakic, "5.4960e-01 3.3455e+00 3.1517e+00"},
-		{Blue, 465.62, 3.1353, 3.1466, "beryllium", "main/Be/nk/Rakic-LD.yml", rakic, "4.6562e-01 3.1353e+00 3.1466e+00"},
-	}},
+	"beryllium": {parts: map[string]float64{"Be": 1},
+		bulk: weighed("beryllium", 1.848, "4 Be Beryllium 0.44384 63.7 1.848E+00"), sight: []row{
+			{Red, 610.45, 3.4188, 3.1684, "beryllium", "main/Be/nk/Rakic-LD.yml", rakic, "6.1045e-01 3.4188e+00 3.1684e+00"},
+			{Green, 549.6, 3.3455, 3.1517, "beryllium", "main/Be/nk/Rakic-LD.yml", rakic, "5.4960e-01 3.3455e+00 3.1517e+00"},
+			{Blue, 465.62, 3.1353, 3.1466, "beryllium", "main/Be/nk/Rakic-LD.yml", rakic, "4.6562e-01 3.1353e+00 3.1466e+00"},
+		}},
 	// Johnson and Christy's copper, the rows 0.6168, 0.5486 and 0.4714
 	// of main/Cu/nk/Johnson.yml, the ones nearest the tracer's red,
 	// green and blue, as gold's and silver's are; at room temperature.
 	"copper": {parts: map[string]float64{"Cu": 1}, edition: copperRelease,
+		bulk: weighed("copper", 8.96, "29 Cu Copper 0.45636 322.0 8.960E+00"),
 		sight: []row{
 			{Red, 616.8, 0.30, 3.205, "copper", "main/Cu/nk/Johnson.yml", noble, "0.6168 0.30 3.205"},
 			{Green, 548.6, 1.02, 2.577, "copper", "main/Cu/nk/Johnson.yml", noble, "0.5486 1.02 2.577"},
@@ -207,9 +248,10 @@ var metals = map[string]page{
 	// Johnson and Christy's titanium, the rows 0.617, 0.549 and 0.471
 	// of main/Ti/nk/Johnson.yml, the ones nearest the tracer's red,
 	// green and blue.
-	"titanium": {parts: map[string]float64{"Ti": 1}, sight: []row{
-		{Red, 617, 2.67, 3.72, "titanium", "main/Ti/nk/Johnson.yml", transition, "0.617 2.67 3.72"},
-		{Green, 549, 2.54, 3.43, "titanium", "main/Ti/nk/Johnson.yml", transition, "0.549 2.54 3.43"},
-		{Blue, 471, 2.32, 3.10, "titanium", "main/Ti/nk/Johnson.yml", transition, "0.471 2.32 3.10"},
-	}},
+	"titanium": {parts: map[string]float64{"Ti": 1},
+		bulk: weighed("titanium", 4.54, "22 Ti Titanium 0.45948 233.0 4.540E+00"), sight: []row{
+			{Red, 617, 2.67, 3.72, "titanium", "main/Ti/nk/Johnson.yml", transition, "0.617 2.67 3.72"},
+			{Green, 549, 2.54, 3.43, "titanium", "main/Ti/nk/Johnson.yml", transition, "0.549 2.54 3.43"},
+			{Blue, 471, 2.32, 3.10, "titanium", "main/Ti/nk/Johnson.yml", transition, "0.471 2.32 3.10"},
+		}},
 }

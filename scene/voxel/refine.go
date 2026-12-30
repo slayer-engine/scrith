@@ -120,6 +120,7 @@ func (skin *fittedSurface) splitPoint(edge surfaceEdge, tolerance float64) int {
 	}
 	at := len(skin.points)
 	skin.points = append(skin.points, point)
+	skin.floor = append(skin.floor, false) // a split point is never on the floor
 	return at
 }
 

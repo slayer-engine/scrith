@@ -67,7 +67,7 @@ func (waves *drawnWaves) at(seconds float64) *surface {
 		one := layer{field: field, texel: field.Extent / float64(field.N),
 			gotAlong: waves.along[index], gotAcross: waves.across[index]}
 		for _, height := range field.Height {
-			one.reach = math.Max(one.reach, math.Abs(height))
+			one.reach = max(one.reach, math.Abs(height))
 		}
 		made.layers = append(made.layers, one)
 		made.reach += one.reach

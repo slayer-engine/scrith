@@ -60,9 +60,14 @@ type seaSource interface {
 // oceanSource is the seaSource that asks the oceantex sea it holds.
 type oceanSource struct{ sea oceantex.Sea }
 
-// Cascades is the sea's wave bands at a time, from a seed.
+// Cascades is the sea's wave bands at a time, from a seed. A calm sea's are
+// flat water, which a Sea makes the same of as of the bands WaveCascades would
+// work out, so they are not worked out.
 func (source oceanSource) Cascades(seconds float64, seed uint64) (
 	[]oceantex.WaveCascade, error) {
+	if source.sea.Calm() {
+		return oceantex.CalmCascades(source.sea, seconds)
+	}
 	return oceantex.WaveCascades(source.sea, seconds, seed)
 }
 

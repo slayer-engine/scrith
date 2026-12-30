@@ -45,14 +45,13 @@ func publishedRow(t *testing.T, file, micrometres string) (wavelength, n, k floa
 
 // TestTheMetalsMatchTheirPublishedRows
 //
-//	tests: ByName, Optics.At, Optics.Has, Material.Density
+//	tests: ByName, Optics.At, Optics.Has
 //	behaviour: five metals hold exactly the published n, k, wavelength and row at each band
 //	added: 2026-11-14
 //
 // Gold, silver, aluminium, beryllium and titanium: each committed metal's n
 // and k are read back out of the published database files under testdata
-// and compared, exactly, with what the package stores. No metal holds a
-// density but aluminium.
+// and compared, exactly, with what the package stores.
 func TestTheMetalsMatchTheirPublishedRows(t *testing.T) {
 	metals := map[string]map[Band]string{
 		"gold": {
@@ -85,11 +84,6 @@ func TestTheMetalsMatchTheirPublishedRows(t *testing.T) {
 		}
 		if made.Name() != name {
 			t.Errorf("%s answers to the name %s", name, made.Name())
-		}
-		// aluminium's density is cited, from NIST's Table 1 (xray.go);
-		// the others have none yet
-		if name != "aluminium" && made.Density() != 0 {
-			t.Errorf("%s has a density of %v with none cited", name, made.Density())
 		}
 		for band, at := range rows {
 			rowW, rowN, rowK, line := publishedRow(t, files[name], at)

@@ -85,6 +85,9 @@ func (skin *fittedSurface) customSmooth(count []int, smooth func(SmoothingVertex
 	skin.neighbours(sums, skin.points)
 	origin, size := skin.grid.centre(0, 0, 0), skin.grid.size
 	for i, point := range skin.points {
+		if count[i] == 0 {
+			continue // no face uses it, so it has no neighbours
+		}
 		proposed := smooth(SmoothingVertex{
 			Point:         origin.Add(point.Scale(size)),
 			NeighbourMean: origin.Add(sums[i].Scale(size / float64(count[i]))),

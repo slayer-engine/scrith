@@ -109,3 +109,26 @@ func BenchmarkThreeFractals(bench *testing.B) {
 	}
 	sink = sum
 }
+
+// BenchmarkCellular is Cellular at points walked across cells, and
+// BenchmarkReferenceCellular the same with every cell looked at.
+func BenchmarkCellular(bench *testing.B) { benchCells(bench, noise.Cellular) }
+
+func BenchmarkReferenceCellular(bench *testing.B) { benchCells(bench, referenceCellular) }
+
+// benchCells asks a cell noise at points walked across cells.
+func benchCells(bench *testing.B, asked cells) {
+	bench.Helper()
+	seed := pickedSeed(bench, "field-seed")
+	points := make([]place, count(bench, "smooth-points"))
+	for index := range points {
+		points[index] = walked(bench, int64(index))
+	}
+	bench.ResetTimer()
+	sum := nothing
+	for index := range bench.N {
+		at := points[index%len(points)]
+		sum += asked(seed, at.x, at.y, at.z).Border
+	}
+	sink = sum
+}

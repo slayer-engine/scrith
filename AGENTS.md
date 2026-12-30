@@ -1,75 +1,106 @@
-# Agent guidance for Scrith
+# If you're an agent
 
-Guidance for coding agents working in `github.com/slayer-engine/scrith` or
-consuming its geometry and simulation packages from sibling `slayer-engine`
-repositories.
+There are two parts to this page. The first is for when you want to use Scrith, and the second
+is for when you want to change it. Read the [front page](README.md) before either. It's short,
+and it says what's here.
 
-## Read first
+## You want to use it
 
-- [README.md](README.md): repository overview, coordinate conventions and
-  ecosystem map.
-- [PACKAGES.md](PACKAGES.md): every package's responsibility and starting
-  file.
-- [CONTRIBUTING.md](CONTRIBUTING.md): provenance, testing and review rules.
-- [doc/sculpting-prompts.md](doc/sculpting-prompts.md): compile-checked,
-  assembly-first sculpting prompt templates aligned with `scene/shape/warp`
-  and Scrooge LOD.
-- [doc/warp-authoring.md](doc/warp-authoring.md): creating new assets with
-  `scene/shape/warp`.
-- [doc/warp-refining-assets.md](doc/warp-refining-assets.md): adding detail
-  to and refining extant assets with `scene/shape/warp`.
+**Find the package.** [PACKAGES.md](PACKAGES.md) has all of them, in plain words. Each has a
+`PACKAGE.md` in its folder, which begins with words to search for:
 
-Exported Go declarations and each directory's `PACKAGE.md` are the source of
-truth for live interfaces. Do not infer unimplemented capabilities from
-future-phase notes.
-
-## Repository boundaries
-
-Keep each layer in its proper module:
-
-- **`scrith`:** reusable local-space geometry (`maths`, `mesh`, `scene/shape`,
-  `scene/shape/warp`, `scene/voxel`), materials, spectra, elements,
-  simulations, Metal bridge and runtime infrastructure.
-- **`manufactory`:** authored procedural recipes, specimen makers, growth
-  rules, feature-to-material mapping and route generation.
-- **`slayer`:** scene staging, backend dispatch (`CPU` / Metal), job
-  execution, rendering and CLI verbs.
-- **`assets`:** sets, model data, rigs, icons and golden test fixtures.
-
-## Required checks and test conventions
-
-Every Go change in Scrith must satisfy four gates before handoff:
-
-1. **Tests and race check:** `go test -race -count=1 ./path/to/pkg/...` and
-   `game run test-hot` when touching shared base packages.
-2. **100% statement coverage:** `go test -count=1 -cover ./path/to/pkg`.
-   Match sibling packages at 100.0% without excluding real branches or
-   weakening constructor refusals.
-3. **Paired tests and nomenclature:** `go tool testaudit lint ./...` must
-   report `0 unpaired, 0 findings`. Every test carries a doc header with
-   tab-indented `tests:`, `behaviour:` (at most 100 characters), `added:`
-   and, for anti-tests, `anti-test of:` in a strict 1:1 ratio.
-4. **Lint and sweep:** `game lint` (`lint: clean`) and `game sweep`
-   (`sweep: HEAD is clean`).
-
-Exact test header template:
-
-```go
-// TestNameDescribingBehaviour
-//
-//	tests: ExportedFunc, Type.Method
-//	behaviour: plain sentence under 100 chars stating what the body proves
-//	added: YYYY-MM-DD
+```sh
+grep -rl "gear" --include=PACKAGE.md .
 ```
 
-Anti-tests add `anti-test of: TestNameDescribingBehaviour` and must genuinely
-contrast the same behaviour so a broken implementation cannot pass both.
+**Then ask Go, and believe it.** What's there is what `go doc` says. If a page tells you that
+something is coming, it isn't there yet.
 
-## Mocks and Metal lane
+```sh
+go doc ./scene/shape/warp              # everything in it, a line for each
+go doc ./scene/shape/warp NewSweep     # one thing, in full
+go doc -ex ./maths ExampleFresnel      # an example, and what it prints
+```
 
-- Generate mocks only at real consumer interfaces with `go tool mockgen`,
-  register the generator command in `.game5/runs/30-mocks.game`, commit the
-  generated file, and exercise it in tests.
-- Run Metal coverage and GPU tests serially through `game run cover-metal`
-  (see `scripts/metal-cover.sh`). Never run concurrent GPU test suites on a
-  shared machine.
+Start from an example when there is one. They're in `example_test.go`, they run with the tests,
+and you can copy them.
+
+**Know which way is up.** Metres, seconds and radians. x is right, y is up, and negative z is
+forward. Only where something goes to a printer or into a `.vox` file is z up: that's
+`printcheck`, `repair` and `scene/voxel/carve`.
+
+**Read it when it says no.** A call that can't do what you asked gives you an error, and not
+something nearly right:
+
+```text
+warp: bend radius pinches sweep wall: kappa*R = 1.2240 reaches limit 0.95 (increase bend radius above 0.05263m or reduce outer radius)
+```
+
+There's what is wrong, by how much, and what would do instead. So change the shape. Don't go
+round the check, for it's telling you about something you'd have seen in the picture. If a
+program has to know which it was, there's a name for it: `errors.Is(err, warp.ErrCurvaturePinch)`.
+
+**Be told what's wrong with what you've made.** Some things aren't errors. They're only wrong,
+like a cup that has sunk into the table. [`assess`](assess/PACKAGE.md) looks a thing over and
+gives you findings, and each says where, how much, and what you could do about it. Keep the
+report. Change one thing. Look again, and ask if that was any better:
+
+```go
+fmt.Println("better:", after.Delta(before).Improved())
+```
+
+It's better if something was mended and nothing was broken. The whole of that is in
+[its example](assess/example_test.go).
+
+**Ask if the graphics card will draw it,** before you've waited for a picture. That's
+`drawable.Check(&placed)`. It gives you nothing if all's well, and otherwise what's in the way
+and [what to have instead](doc/warp-on-gpu.md).
+
+**If it's a shape you're making,** begin with [the lamp](doc/warp-authoring.md). Then there's
+[adding detail to something](doc/warp-refining-assets.md),
+[which piece to reach for](doc/warp-mechanical-and-organic.md), and
+[two prompts](doc/sculpting-prompts.md) for bigger things.
+
+## You want to change it
+
+**Does it belong here?** Scrith knows shapes, and what they can be made of, and what light, air,
+water and fire do. It doesn't know any particular thing.
+
+| | Goes in |
+|---|---|
+| Something that would do as well for a teapot as for a planet | here |
+| A teapot: how it's made, and what of | [manufactory](https://github.com/slayer-engine/manufactory) |
+| The room it stands in, the camera, and how it's drawn | [slayer](https://github.com/slayer-engine/slayer) |
+| Sets, models and rigs, as files | [assets](https://github.com/slayer-engine/assets) |
+
+**Say where a number comes from.** If it was measured, say where. If you worked it out, show how.
+If you picked it because it looked right, say that. And take no time from the clock and no luck
+from the machine: whatever looks like chance has to come from a number that the caller gave.
+
+**Write the test, and then one that shows it can fail.** Each has a header, and
+[doc/test-schema.md](doc/test-schema.md) says how to write it. Test against something you know by
+another road, like a formula or a measurement, and not against the same sum done again.
+
+No mock is written by hand. They're listed in `.game5/runs/30-mocks.game`, and `game run mocks`
+makes them. [`game`](https://github.com/the-vorrh/game) is what we build, check and release with.
+Its `lint` goes over the code and the words, and its `sweep` looks for what mustn't be published.
+
+**Before you hand it over,** all of these have to pass:
+
+```sh
+go vet ./that/package
+go test -race -count=1 ./that/package
+go test -count=1 -cover ./that/package    # every line you changed has been run
+go tool testaudit lint ./that/package     # every test has its opposite, and its header
+game run test-hot                         # if you changed maths, scene/thing or scene/shape
+game lint
+game sweep                                # it reads the commit, so commit first
+```
+
+Anything that draws goes through `game run cover-metal`, one at a time, because there's only one
+card.
+
+**Keep the pages true.** If you add a package or change what one does, say so in its `PACKAGE.md`
+and in [PACKAGES.md](PACKAGES.md). If somebody will meet it early, give it an example that asks
+something people would like to know. The code in the guides is held to the examples by
+[a test](scene/shape/warp/guides_test.go), so change the two of them together.

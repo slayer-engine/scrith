@@ -5,6 +5,17 @@ import (
 	"testing"
 )
 
+// pointOf is the step from a place to the point of a lattice cell, by the hash
+// alone.
+func pointOf(seed uint64, cell [axes]int64, at step) step {
+	var toward step
+	for axis, stream := range [axes]uint64{0, pointStreamY, pointStreamZ} {
+		toward[axis] = float64(cell[axis]) +
+			Hash3(seed+stream, cell[0], cell[1], cell[2]) - at[axis]
+	}
+	return toward
+}
+
 // fieldAround is the steps from a place to every point of a seed's field
 // in a block of lattice cells, six either way of the place's own, which is
 // as far as any point near enough to matter is.

@@ -96,14 +96,6 @@ type Sea struct {
 	leaning atomic.Int64
 }
 
-// NewSea is the sea of the oceantex wave bands at one moment: the same
-// bands, seed and time NewHeightField samples, kept whole instead. It
-// refuses a time that is negative or not finite, and a sea that makes no
-// band or a band that is not a square of finite heights and slopes.
-func NewSea(sea oceantex.Sea, seconds float64, seed uint64) (*Sea, error) {
-	return newSea(oceanSource{sea}, seconds, seed)
-}
-
 // newSea is NewSea of the sea source given, so a test can make the sea's
 // calls fail.
 func newSea(source seaSource, seconds float64, seed uint64) (*Sea, error) {
@@ -218,12 +210,17 @@ func steepestRise(field *oceantex.Field) float64 {
 func steepestOf(values []float64, count int, extent float64) float64 {
 	var east, north float64
 	for row := range count {
-		for column := range count {
-			here := values[row*count+column]
-			along := values[row*count+(column+1)%count]
-			across := values[((row+1)%count)*count+column]
-			east = math.Max(east, math.Abs(along-here))
-			north = math.Max(north, math.Abs(across-here))
+		line := values[row*count:][:count]
+		below := values[(row+1)%count*count:][:count]
+		for column, here := range line {
+			next := column + 1
+			if next == count {
+				next = 0
+			}
+			// max and not math.Max, which is a call: for numbers that are
+			// finite, or are not numbers, they say the same
+			east = max(east, math.Abs(line[next]-here))
+			north = max(north, math.Abs(below[column]-here))
 		}
 	}
 	return math.Hypot(east, north) / (extent / float64(count))

@@ -4,6 +4,7 @@ package assembly
 
 import (
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/slayer-engine/scrith/maths"
@@ -33,10 +34,12 @@ func pair(a, b Mount, mate Mate) *Assembly {
 	}}
 }
 
-// says checks the first violation: all of it, or that there is none.
+// says checks the first violation: all of it, or all up to its numbers, or that there is none.
 func says(t *testing.T, name string, report FitReport, want string) {
 	t.Helper()
-	if got := report.FirstViolation(); got != want || report.HasViolation() != (want != "") {
+	got := report.FirstViolation()
+	numbered := want != "" && strings.HasPrefix(got, want+": ")
+	if got != want && !numbered || report.HasViolation() != (want != "") {
 		t.Errorf("%s: %q, want %q", name, got, want)
 	}
 }

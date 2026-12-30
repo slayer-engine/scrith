@@ -163,8 +163,6 @@ func NewPistonBlock(spec PistonBlockSpec) (*PistonBlock, error) {
 		p1 := maths.V(c.Origin[0], c.Origin[1], maxSpan*0.5)
 		expand(p0, crankCaseR)
 		expand(p1, crankCaseR)
-		frames["crank-"+c.Name+"-front"] = maths.NewSubspace(p0, maths.Orientation{X: maths.XAxis, Y: maths.YAxis, Z: maths.ZAxis}, 1)
-		frames["crank-"+c.Name+"-rear"] = maths.NewSubspace(p1, maths.Orientation{X: maths.XAxis, Y: maths.YAxis, Z: maths.ZAxis}, 1)
 	}
 
 	for _, bank := range spec.Banks {
@@ -239,6 +237,15 @@ func NewPistonBlock(spec PistonBlockSpec) (*PistonBlock, error) {
 			deckOrigin := maths.V(crankA.Origin[0], crankA.Origin[1], bank.AxialOffsetM).Add(dir.Scale(length))
 			frames["bank-"+bank.Name+"-deck"] = maths.NewSubspace(deckOrigin, orient, 1)
 		}
+	}
+
+	// A crank's case runs the block's whole length, so its ends are the block's outside faces.
+	square := maths.Orientation{X: maths.XAxis, Y: maths.YAxis, Z: maths.ZAxis}
+	for _, c := range cranks {
+		front := maths.V(c.Origin[0], c.Origin[1], minZ)
+		rear := maths.V(c.Origin[0], c.Origin[1], maxZ)
+		frames["crank-"+c.Name+"-front"] = maths.NewSubspace(front, square, 1)
+		frames["crank-"+c.Name+"-rear"] = maths.NewSubspace(rear, square, 1)
 	}
 
 	return &PistonBlock{

@@ -1,113 +1,111 @@
-# Warp for mechanical and organic forms
+# Machines, and things that grew
 
-![Ferrari 288 GTO front-quarter assembly study rendered with ordinary slayer draw.](media/288gto-front-quarter.png)
+![A red Ferrari 288 GTO from the front and one side: its pop-up lamps are shut, and it has louvres in the bonnet, a long duct sunk into its side, and wheels with five spokes.](media/288gto-front-quarter.png)
 
-_288 GTO mated Warp assembly: organic sculpted bodywork, deep NACA side ducts,
-louvered engine deck, five-spoke star wheels, and clearcoat reflections._
+Ask how it was made, and reach for the piece that does the same.
 
-This guide documents the **mechanical and organic shaping primitives** in
-`github.com/slayer-engine/scrith/scene/shape/warp`, alongside the existing
-[Warp authoring](warp-authoring.md), [refining extant assets](warp-refining-assets.md),
-and [package reference](../scene/shape/warp/PACKAGE.md).
+A machine was turned, bent, pressed, cast, drilled and bolted together. There's a piece of
+[`warp`](../scene/shape/warp/PACKAGE.md) for each of those. A thing that grew was never put
+together at all, and that takes other pieces, or the same ones used another way.
 
-## Core contract
+If you haven't made anything with `warp` yet, make [the lamp](warp-authoring.md) first.
 
-Every Warp primitive satisfies `Solid` and `shape.Shape`:
+## Machines
 
-- **Local metres, right-handed Y-up** matching `scrith/maths`.
-- **Proven `<= 1-Lipschitz` signed distance (`Distance`)** so sphere tracing and
-  `voxel.SurfaceField` contouring converge reliably without overstepping.
-- **Exact outward normals** via both `Normal(p)` and unperturbed
-  `GeometricNormal(p)`.
-- **Mated frames (`MateFrame` / `SolidGroup`)** so sub-parts attach to named
-  anchors instead of hand-tuned offsets.
+| How it was made | Reach for | For example |
+|---|---|---|
+| Turned on a lathe | `NewTube`. It's straight and round. It can be hollow, and thinner at one end. | A rim, a lamp's socket, the tip of an exhaust |
+| Pipe or rod, bent | `NewSweep`, along a `NewCurve` | The desk lamp's arm |
+| Flat sides, and thinner at one end | `NewProfileSweep`, of a `RoundedRect` | A spoke, a spoiler, the frame of a window |
+| Sheet, pressed to a shape | `NewCoonsShell`, a skin stretched between four edges | A door, a bonnet, a wing |
+| Lines and slots in the sheet | `Groove` and `SlotArray`, on the skin itself | The gap round a door, louvres, gills |
+| Drilled, or milled | `NewDifference` | The well for the desk lamp's button |
+| Cast or moulded, with no sharp corners | `NewSmoothUnion` and `NewSmoothDifference` | A wheel arch, a duct that sinks into a door |
+| Bolted together | `NewSolidGroup`, each part on its `NewMateFrame` | The whole car |
 
-## Sculpting organic bodywork and ducts
+The car came out of that table. The room it stands in, with its lights, is
+[a scene's file](media/assets/288gto-studio.yaml), and you can put something of your own in it.
 
-The **288 GTO** study ([studio scene](media/assets/288gto-studio.yaml)) shows
-how a handful of checked primitives compose into complex organic automotive
-surfaces:
+![The back of the Ferrari, close: two buttresses running down to the tail, a louvred engine cover between them, three gills behind the wheel, round lamps deep in their sockets and four exhausts.](media/288gto-rear-quarter-detail.png)
 
-- **`CoonsShell`** — smooth four-edge surface patches for fenders, flying
-  buttresses, hoods, and doors.
-- **`Groove` and `SlotArray`** — crisp UV-aligned shutlines, cooling gills, and
-  engine-deck louvers carved consistently across curved shells.
-- **`SmoothUnion` / `SmoothDifference`** — rolled wheel arches, blended air
-  intakes, and NACA side ducts with controlled fillet radii.
-- **`ProfileSweep` with `RoundedRect`** — spoilers, window frames, trim
-  finishers, and contoured ducts transported via rotation-minimizing frames
-  (`Curve.AtParameter` / `Curve.AtLength`).
-- **`Tube`** — hollow tail-lamp sockets, concave wheel barrels, and quad
-  exhaust tips.
+Four things come ready made, because they're a nuisance to make by hand.
 
-![Ferrari 288 GTO rear-quarter detail.](media/288gto-rear-quarter-detail.png)
+![Four engine parts on a dark violet floor, each to its own scale: the snail of a turbocharger, a wheel with eleven swept blades, a star of twenty-eight cylinders in four rows, and a Wankel housing with its front taken off, so that you can see the waisted chamber inside.](media/engines.jpg)
 
-_Close-up of the flying buttresses, engine-deck louvers, triple fender cooling
-gills, hollow tail-lamp sockets, and quad exhaust tips._
+- **`NewVolute`** is the snail of a turbocharger. It gets fatter all the way round, and you can
+  ask for a straight piece where it comes out.
+- **`NewImpeller`** is the wheel that spins inside it, a cone with swept blades. Sixty blades
+  take hardly longer to ask about than three.
+- **`NewPistonBlock`** is cylinders in rows, round one crank or several, and you say where the
+  rows go. Three kinds are laid out for you: `NewBoxerWBlock` lies flat, `NewRadialBlock` is a
+  star, or a few of them one behind another, and `NewPolygonOpposedBlock` has a crank at every
+  corner. Three corners make a Napier Deltic.
+- **`NewRotaryBlock`** is the housing of a Wankel engine, for as many rotors as you like. It
+  comes closed. We took the front off this one with `NewDifference`.
 
-## Rotating machinery and turbocharging
+A block knows where things go on it, and each place has a name:
 
-Added in `scene/shape/warp/volute.go` and `scene/shape/warp/impeller.go`:
+```go
+star, err := warp.NewRadialBlock(4, 7, 0.20, bore, stroke, rod, deck, wall)
+head := star.Frames()["bank-r1-c1-deck"] // with its z pointing out of the cylinder
+```
 
-### `Volute` (`NewVolute(VoluteSpec)`)
-Declares a checked spiral scroll (snail) housing centered on the local Z axis.
-The cross-section expands linearly from `TongueRadius` to `InletRadius` over
-`SweepAngle` (default `1.85*pi` rad), with an optional straight tangential
-`ExitLength` discharge stub.
+That's the star in the picture, the engine of a big aeroplane: 28 cylinders and 71 litres. The
+first cylinder's head goes on at `head`. To see what the other places are called, go through
+`Frames()` and print the names.
 
-- Use `Curve()` to sample the exact spiral centerline for mounting flanges or
-  sweeping matching proxy meshes.
-- `Segments` controls cubic Hermite knot density (default `12`, range `[4, 64]`).
+## Things that grew
 
-### `Impeller` (`NewImpeller(ImpellerSpec)`)
-Declares a periodic backswept centrifugal compressor or turbine wheel:
-tapered hub cone (`HubRadius` → `TipRadius`), `AxialWidth`, `BladeCount`,
-`BladeThickness`, and quadratic radial `SweepAngle` (positive for forward/
-backswept compressor wheels, negative for counter-swept turbine wheels).
+![A stag's antler lying on its side on a dark violet floor. Four tines rise from a long curved beam and run smoothly into it, brown where they begin and pale at the tips.](media/antler.jpg)
 
-## General N-crank piston blocks
+A branch gets thinner all the way along, and it's never quite straight. And nobody stuck it on.
+Where it leaves the trunk, the one runs into the other.
 
-Added in `scene/shape/warp/piston_block.go`:
+So this antler is five bent rods, each thick at one end and thin at the other:
 
-### `PistonBlock` (`NewPistonBlock(PistonBlockSpec)`)
-Generalizes block architecture over arbitrary crank positions (`CrankSpec`) and
-cylinder banks (`BankSpec`) sharing `BoreM`, `StrokeM`, `RodLengthM`,
-`DeckHeightM`, `CylinderPitchM`, and `WallThicknessM`.
+```go
+return warp.NewProfileSweep(warp.ProfileSweepSpec{
+	Curve:        line,
+	StartProfile: warp.RoundedRect{HalfWidth: thick, HalfHeight: thick, CornerRadius: thick},
+	EndProfile:   warp.RoundedRect{HalfWidth: thin, HalfHeight: thin, CornerRadius: thin},
+})
+```
 
-Built-in configuration helpers:
+When the corners of a square are as round as they can be, it's a circle. Each tine starts well
+inside the beam, and then it's melted in:
 
-- **`NewPolygonOpposedBlock(sides, perBank, ...)`** — N-crank opposed-piston
-  polygons: 3-crank Napier Deltic triangle, 7-crank heptagonal, or arbitrary N.
-- **`NewBoxerWBlock(perBank, upperSepDeg, lowerSepDeg, ...)`** — horizontally
-  opposed twin-W architectures (e.g. 24-cylinder boxer-W with adjustable
-  intra-bank separation angles).
-- **`NewRadialBlock(rows, perRow, ...)`** — single- and multi-row staggered
-  radial stars (e.g. 9-cyl single row, 28-cyl 4-row staggered).
+```go
+for _, tine := range tines {
+	grown, err = warp.NewSmoothUnion(grown, tine, 0.020)
+}
+```
 
-`Frames()` emits named attachment frames for every cylinder deck and crank
-axis, ready for downstream piston, rod, cam, head, and manifold solvers.
+The last number is how far the melting reaches, in metres. Here it's about as thick as the
+tine is, and that's a good place to start. This is one spot in a fork of the antler, with the
+two pieces only put together, by `NewUnion`, and then melted:
 
-## N-rotor Wankel rotary blocks
+```text
+put together: +3.4 mm
+melted: -1.5 mm
+```
 
-Added in `scene/shape/warp/rotary_block.go`:
+Put together, it's more than three millimetres out in the air. Melted, there's bone there. An
+eye goes straight to a join, and without the melting you'd see five rods. The arches over that
+Ferrari's wheels are melted into its body the same way.
 
-### `RotaryBlock` (`NewRotaryBlock(RotaryBlockSpec)`)
-Stacks any `RotorCount` of epitrochoid chambers (`GeneratingRadM`,
-`EccentricityM`, `ChamberWidthM`) separated by cast side irons
-(`IronThicknessM`) and perimeter walls (`WallThicknessM`). Works cleanly for
-single-rotor, twin-rotor, 4-rotor, 6-rotor, or 12-rotor stacks without special
-cases.
+| What it is | Reach for |
+|---|---|
+| A branch, a horn, a finger, a tentacle | `NewProfileSweep`, thick at one end and thin at the other, along a bent `NewCurve` |
+| Where it joins on | `NewSmoothUnion` |
+| An eye socket, a nostril, a navel | `NewSmoothDifference`. It takes away, and rounds the rim. |
+| A leaf, a petal, an ear, a fin | `NewCoonsShell`, with all four of its edges bent |
 
-## Interactive preview in Ferruccio
+`warp` is for the body. It won't grow you any hair, and it knows nothing about bones. For a
+whole animal go to [Manufactory](https://github.com/slayer-engine/manufactory), where
+`bioforms` has skeletons, muscles, fur and feathers.
 
-All four new primitives are exercised live in
-[ferruccio-clay](https://github.com/slayer-engine/ferruccio/blob/clay/viewport-prototype/clay/README.md):
-
-- **V12 Engine mode** — live cranktrain animation, equal-length hot-V headers,
-  twin turbo and crank-driven procharger snails, and spinning bladed impellers.
-- **Generator mode** — interactive preset switcher (`inline-4`, `ford-302-v8`,
-  `vr6`, `v5-motogp`, `boxer-6`, `boxer-w24`, `x16`, `h16`, `radial-9`,
-  `radial-28`, `deltic-3`, `polygon-7`, `wankel-rotary`) with live bore, stroke,
-  bank/separation angle, rotor count, and auto-generated internals.
-- **SDF Clay mode** — smooth-min/max CSG subtraction (`+ Solid` / `− Void`),
-  5-tap AO, and 16-tap soft directional shadowing.
+The code here is run with the tests: [the antler](../scene/shape/warp/example_grown_test.go)
+and [the engine](../scene/shape/warp/example_engines_test.go). And if you'd sooner push a shape
+about with a mouse,
+[Ferruccio has a clay table](https://github.com/slayer-engine/ferruccio/blob/clay/viewport-prototype/clay/README.md)
+where you can, with every engine on this page to play with.

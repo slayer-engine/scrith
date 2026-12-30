@@ -334,8 +334,8 @@ func TestAMaterialAtADensityCarriesItAndItsSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if dense.Density() != 7.874 {
-		t.Errorf("a density of %v, given 7.874", dense.Density())
+	if weight(dense) != 7.874 {
+		t.Errorf("a density of %v, given 7.874", weight(dense))
 	}
 	if dense.DensityFrom() != where {
 		t.Errorf("the density read from %v, given %v",
@@ -345,9 +345,9 @@ func TestAMaterialAtADensityCarriesItAndItsSource(t *testing.T) {
 		t.Errorf("the material answers to %q, not iron", dense.Name())
 	}
 	// the material it was made from is as it was
-	if bare.Density() != 0 || bare.DensityFrom() != (Source{}) {
+	if weight(bare) != 0 || bare.DensityFrom() != (Source{}) {
 		t.Errorf("the material given a density changed: %v from %v",
-			bare.Density(), bare.DensityFrom())
+			weight(bare), bare.DensityFrom())
 	}
 }
 
@@ -406,9 +406,9 @@ func TestAMaterialCarriesItsAttenuations(t *testing.T) {
 	if got, there := kind.Attenuations().At(0.06); !there || got != film {
 		t.Errorf("the material answers %v, %v at 0.06 MeV", got, there)
 	}
-	if kind.Density() != 7.87 {
+	if weight(kind) != 7.87 {
 		t.Errorf("its density went to %v when it was given coefficients",
-			kind.Density())
+			weight(kind))
 	}
 }
 

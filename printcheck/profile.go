@@ -1,6 +1,10 @@
-// Package printcheck performs read-only manufacturing verification on raw and
-// canonical triangle geometry. It reports topological, geometric, and build
-// envelope findings without mutating any input mesh.
+// Package printcheck says whether a mesh will print, and what's in the way if it
+// won't: a hole in it, faces that run through one another, a hollow with no way
+// out, a wall that's too thin, an overhang, or something bigger than the
+// printer. It changes nothing.
+//
+// Up is z here, as it is on a printer, and not y as in the rest of scrith. So
+// turn a thing before you ask, or it's checked lying down.
 package printcheck
 
 import (

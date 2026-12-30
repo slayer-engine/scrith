@@ -7,9 +7,9 @@ import (
 	"testing"
 )
 
-// a points kernel that reads no parameters: it gives back each point's
-// first number
-const first = `
+// firstNumber is a points kernel that reads no parameters: it gives back each
+// point's first number
+const firstNumber = `
 #include <metal_stdlib>
 using namespace metal;
 kernel void first(device const float *points [[buffer(0)]],
@@ -25,7 +25,7 @@ kernel void first(device const float *points [[buffer(0)]],
 //	behaviour: a points kernel that reads no parameters gives back the first number of each point
 //	added: 2026-11-01
 func TestAKernelWithNoParamsRunsOverPoints(t *testing.T) {
-	kernel, err := Open(first, "first")
+	kernel, err := Open(firstNumber, "first")
 	if errors.Is(err, ErrNoDevice) {
 		t.Skip("no gpu here")
 	}

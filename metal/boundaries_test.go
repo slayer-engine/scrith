@@ -98,7 +98,7 @@ func TestGridChecksDimensionsBeforeAllocationAndNarrowsItsBands(t *testing.T) {
 //	anti-test of: TestAKernelWithNoParamsRunsOverPoints
 //	added: 2026-11-09
 func TestNativeCompilerErrorsAreNotMissingDevices(t *testing.T) {
-	healthy, err := Open(first, "first")
+	healthy, err := Open(firstNumber, "first")
 	requireDevice(t, err)
 	defer healthy.Close()
 	if got, err := healthy.Points(nil, nil); err != nil || len(got) != 0 {

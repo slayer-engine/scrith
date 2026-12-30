@@ -1,100 +1,176 @@
-# Sculpting Organic Shapes with Warp & Rendering 100% on GPU
+# Drawing it on the graphics card
 
-This guide documents the proven pattern for building continuous, sculpted
-vehicles and organic forms in **pure declarative YAML** using `scrith/scene/shape/warp`
-and rendering them **100% natively on Metal (`--renderer gpu-native`)**.
+![Three lit desk lamps in a row. The first has a red enamel shade that's cream on the inside, the second a shade of clear glass, and the third a paper one with the light coming through it.](media/lamp-dressed.jpg)
 
-## 1. Stop Stacking Boxes & Cylinders — Start with `warp-profile` + CSG
+Those are three more of [the lamp](warp-authoring.md), and the card drew all of them.
 
-Instead of assembling a fairing from separate `box` and `body` lofts (which
-leave hard seams and stepped bumpers), author **one continuous base solid** and
-carve smooth recesses with `subtract:` + `smooth-radius:`:
+A graphics card is quick because it only knows how to do a few things, and it does them for
+every pixel at once. This page is about what those are, how to find out before you've waited
+for a picture, and what to do if the answer is no. The code is run with the tests, in
+[example_card_test.go](../scene/shape/warp/example_card_test.go).
 
-```yaml
-- name: hull/sculpted-fairing
-  shape: warp-profile
-  knots:
-    - {at: [0,0.10,-0.88], tangent: [0,0,1.76]}
-    - {at: [0,0.10,0.88], tangent: [0,0,1.76]}
-  up: [0,1,0]
-  start-profile: [2.22,1.68,0.52] # [halfWidth, halfHeight, cornerRadius]
-  end-profile: [2.18,1.68,0.52]
-  subtract:
-    - shape: warp-tube
-      mirror: true
-      start: [2.52,0.06,-1.20]
-      end: [2.52,0.06,1.20]
-      start-radius: 0.92
-      end-radius: 0.92
-      smooth-radius: 0.34
-      feature: hull/thruster-waist
-    - shape: warp-tube
-      start: [0,-0.68,-1.25]
-      end: [0,-0.68,-0.52]
-      start-radius: 0.96
-      end-radius: 0.86
-      smooth-radius: 0.16
-      feature: hull/sphere-recess
-```
+## What becomes of a solid
 
-Available checked Warp shapes in `manufactory/manufacture/vehicle_warp.go`:
-- `warp-profile` — tapered/twisted `RoundedRect` sweep along a Hermite curve
-- `warp-sweep` — circular tube swept along an arbitrary spline
-- `warp-tube` — analytic straight/tapered rod or hollow cylinder
-- `warp-coons` — doubly-curved bilinear Coons shell with UV grooves/slot arrays
-- `combine:` (`op: smooth-union` / `smooth-radius`) and `subtract:` (`SmoothDifference`)
+The card draws triangles. It doesn't know what a solid is. So the first time it has to draw
+one, [Slayer](https://github.com/slayer-engine/slayer) cuts its surface into triangles, big ones
+where it's flat and small ones where it bends, until they lie within a three-thousandth of the
+solid's own length of where the surface is. On the foot of the lamp that's a twentieth of a
+millimetre. You don't have to ask for it.
 
-## 2. How Warp Renders 100% on Metal (`gpu-native`)
+That takes a moment, and only once. So make a solid once, and put the same one in as many
+places and as many pictures as you like. If you make it again for each picture, it's cut again
+for each, and so is anything with a `FromShape` in it.
 
-`slayer/gpu/parts.go` handles `case warp.Solid:` by contouring every Warp
-solid into a closed, smooth-normal triangle mesh onto the native Metal BVH:
+There are three things to know about the cutting:
 
-1. Compute local `b := solid.Bounds()`, `longest := max(span.X, span.Y, span.Z)`.
-2. Choose bounded pitch `pitch := longest / 72.0` with a 2-cell margin.
-3. **Critical coordinate invariant:** `voxel.Grid.FieldSurfaceWith` centers its
-   output vertices around `(0, 0, 0)` via `skin.grid.centre(0, 0, 0)`. Always
-   use:
-   ```go
-   center := b.Min.Add(b.Max).Scale(0.5)
-   shifted := func(p maths.Vec) (float64, voxel.Voxel) {
-       return baseField(center.Add(p))
-   }
-   local := maths.NewSubspace(center, maths.Identity, 1).Within(space)
-   ```
-   Using `b.Min - pad` instead of `center` shifts the mesh by half its bounding
-   box and clips/offsets it against sibling parts.
-4. Call `grid.FieldSurfaceWith(shifted, voxel.FieldFinish{Tolerance: pitch * 0.25, Smoothing: 0.85})`
-   and submit the resulting mesh to Metal via `encoded.stand(...)`.
+- **It can miss something very small on something very big.** It's sure to find a pit or a stud
+  that's a 250th as wide as the solid is long. For the lamp's foot that's half a millimetre. For
+  the body of a car it's two centimetres. So make the badge a part of its own, and it's cut to
+  its own size.
+- **It leaves out a hollow with no way in.** Nobody can see in there, unless the thing is made
+  of clear glass.
+- **It says so when it can't.** `a warp solid too thin to be cut` wants a thicker wall.
+  `a warp solid with more surface than can be cut` wants to be split into parts.
 
-Verified result on `triton-36000-2`:
-- CPU preview (`640×360`, `4 spp`): `2m 38s`
-- Metal `gpu-native` (`1280×720`, `16 spp`): `36–38 s` (16× more rays, 12
-  software fallbacks out of 10.6M refined hits).
+## Ask first
 
-## 3. Glass & Transparency
-
-Opaque blue glazing turns interiors pure black under path tracing. Use a true
-dielectric material (`Through > 0`, `Index` matching acrylic `1.49` or glass
-`1.50`) so Fresnel sky/ocean reflections and interior light transmission both
-work physically:
+The shade could be made of all sorts of things. Which of them will the card draw?
 
 ```go
-showcaseGlass: {Name: "smoked glazing", Colour: maths.RGB(.78, .90, .96), Gloss: .95, Index: 1.49, Through: .92}
+for _, look := range shades(shade.Solid) {
+	placed := thing.Thing{Shape: shade.Solid, Material: look, Motion: thing.Still(shade.Space)}
+	if err := drawable.Check(&placed); err != nil {
+		fmt.Println("no:", err)
+		continue
+	}
+	fmt.Println("yes:", look.Name)
+}
 ```
 
-## 4. Ducts & Nacelles
+```text
+yes: enamel
+yes: glass
+yes: paper
+no: "old mirror": CPU-only rough mirror (leave Bumps at nought, and spread the highlight with Satin)
+```
 
-In `manufactory/manufacture/vehicle_duct.go`:
-- Set `corner == min(halfWidth, halfHeight)` for **true circular/elliptical**
-  nacelles (e.g. A-12 J58 inlets) instead of rounded shoeboxes.
-- Pass optional 9th column `cantDeg` (`|cant| <= 45°`) to roll-cant intakes
-  symmetrically across left/right (e.g. F-14 raked cheek intakes).
+When it's no, you get the reason, and in the brackets what to do about it. `CPU-only` means that
+the processor could draw it, but slowly, a pixel at a time.
 
-## 5. Verification Checklist for Every New Vehicle
+`Check` doesn't need a card, so ask as soon as you've made a thing, on any machine, or in its
+test. It asks about one thing on its own. What depends on the whole scene, like how many lamps
+there are, only Slayer can tell you.
 
-1. Author the vessel in **pure YAML** under `manufactory/manufacture/vehicles/`.
-2. Register the kind in `slayer/set/ecosystem-v2.schema.json`.
-3. Render **on Metal** (`slayer draw --renderer gpu-native --spp 16`) directly to
-   `${SLAYER_ROOT}/renders/frames/<date>-<set>/` (never commit PNGs
-   to git repos).
-4. Inspect bow-on + 3/4 renders visually against saved reference photos.
+## What it can draw
+
+- **Any solid and any mesh,** and balls, tubes and flat ground just as they are.
+- **Paint that you've worked out yourself.** A paint is anything with an `At`: it's given a
+  place, and it gives back a colour. This one goes by the names of a solid's faces, and it's how
+  the red shade is cream on the inside:
+
+  ```go
+  func (paint byFace) At(place maths.Vec) maths.Light {
+  	if colour, found := paint.named[paint.solid.Surface(place).Feature]; found {
+  		return colour
+  	}
+  	return paint.rest
+  }
+  ```
+
+- **Glass.** `Through` is how much of the light gets through, and `Index` is how far it bends:
+  1.5 for glass, 1.49 for perspex. Set `Clear` in the thing's `Attrs` too, or a lamp's light
+  stops at it as it would at a board.
+- **Paper, cloth and leaves,** that you can't see through but the light comes through. `Sheet`
+  is how much of each colour does.
+- **Skin and wax,** where the light goes in and comes out again a little way off. `Subsurface` is how
+  far each colour gets, and a relief of pores or weave goes with it. Slayer draws both from v0.2.4.
+- **Metal, lacquer, and anything that glows.** The metals are in
+  [`materials`](../materials/PACKAGE.md), and the rest is in
+  [`scene/thing`](../scene/thing/PACKAGE.md).
+
+## What it can't
+
+| It says | You wanted | Have this instead |
+|---|---|---|
+| `CPU-only rough mirror` | A mirror with bumps in it | `Bumps` at nought, and the shine spread with `Satin` |
+| `CPU-only fibre scattering` | Hair, or velvet, by `Fibre` | A `Colour` and some `Satin` |
+| `CPU-only procedural surface finish` | Marks that you could feel, by a `Finish` of your own | How shiny it is in `Satin`, and the marks in the paint; or a finish that gives its numbers, by `KernelRelief` |
+| `a voxel grid` | Cubes, straight from a `voxel.Grid` | The meshes that its `Surface` gives you |
+| `not a mesh, which is CPU-only` | A window, by `Pane`, that's a solid | A mesh, or `Clear` |
+
+There are a few more, to do with ground cover and with the foam behind a ship. `Check` knows
+them all.
+
+## Say you want the card
+
+In a scene's file, that's `renderer: gpu-native`. You can also say it as you draw:
+
+```sh
+slayer draw lamp.yaml --renderer gpu-native
+```
+
+## The lamp from a file
+
+You can do all of this without writing any Go.
+[Manufactory](https://github.com/slayer-engine/manufactory) reads solids from a file, in the same
+words. This is the lamp's foot with its socket, and it's the same foot to the last digit:
+
+```yaml
+parts:
+  - name: foot
+    shape: warp-tube
+    finish: lacquer
+    start: [0, 0, 0]
+    end: [0, 0.014, 0]
+    start-radius: 0.075
+    end-radius: 0.070
+    combine:
+      - op: smooth-union
+        shape: warp-tube
+        start: [0, 0.008, 0]
+        end: [0, 0.060, 0]
+        start-radius: 0.026
+        end-radius: 0.011
+        smooth-radius: 0.04
+    subtract:
+      - shape: warp-tube
+        start: [0, 0.012, 0]
+        end: [0, 0.10, 0]
+        start-radius: 0.0065
+        feature: socket
+```
+
+There's `warp-tube` for a straight one, `warp-sweep` for a bent one, `warp-coons` for a skin,
+`warp-profile` for a rounded box pushed along a line, and `warp-wheel`. Give something in
+`subtract` a `smooth-radius`, and the edge it leaves is rounded.
+
+## If you want the triangles yourself
+
+A printer wants triangles too. `voxel` finds them: it lays a grid of cells over the solid, and
+draws the surface wherever a cell has one corner inside and another one outside.
+
+```go
+grid, err := voxel.New(maths.V(cells(size.X), cells(size.Z), cells(size.Y)), cell)
+field, err := warp.SurfaceField(solid, func(warp.Feature) voxel.Voxel { return 1 }, 1)
+upright := maths.NewSubspace(box.Min.Add(box.Max).Scale(0.5), maths.Rotation(maths.XAxis, -90*maths.Degree), 1)
+made, err := grid.FieldSurfacePainted(func(place maths.Vec) (float64, voxel.Voxel) {
+	return field(upright.Out(place))
+}, voxel.FieldFinish{})
+```
+
+A grid's zero is in the middle of it, and a printer has z up where we have y, so `upright` moves
+the solid and stands it up. The 1 is a paint. It can't be nought, for that means there's nothing
+there.
+
+Only the corners of the cells are looked at. A wall that fits between them isn't seen, and nobody
+tells you: you get a thing with holes in it, or in several pieces. Asking for a finer `Tolerance`
+doesn't help, since that only moves the triangles it has found. So make the cells half as wide as
+the thinnest wall, and then ask [`printcheck`](../printcheck/PACKAGE.md). Here's a hoop with a
+wall of two millimetres:
+
+```text
+in cells of 2 mm: 8 disconnected exterior solid shells found
+in cells of 1 mm: 0.3% of surface area exceeds 45 deg overhang threshold
+```
+
+The first is in eight pieces. The second is whole, and a little of it overhangs.

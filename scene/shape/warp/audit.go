@@ -261,9 +261,15 @@ func tangentBasis(n maths.Vec) (maths.Vec, maths.Vec) {
 	return t1, t2
 }
 
-// SeamOverlapCriterion returns an assess.Criterion that inspects every pair of
-// distinct warp.PlacedParts whose world bounding boxes overlap and flags
-// interpenetration deeper than maxOverlapM.
+// SeamOverlapCriterion returns an assess.Criterion that inspects every pair of distinct
+// warp.PlacedParts whose world bounding boxes overlap, and flags those that overlap by more than
+// maxOverlapM. A tight fit, where only a face of each is inside the other, is held to how thick
+// the piece is that they share. A part with all of its thickness inside the other is held to how
+// far one of them must move to be clear, so that it's found however thin it is.
+//
+// The finding's Measurement names the number it was held to, overlap-depth or move-to-clear, and
+// its Message says why. Its Remedy is how far to move, for both of them. See overlap.go for how
+// they are found, and what it can miss.
 func SeamOverlapCriterion(maxOverlapM float64, severity assess.Severity) (assess.Criterion, error) {
 	if !finiteNumber(maxOverlapM) || maxOverlapM < 0 {
 		return nil, fmt.Errorf("%w: maxOverlapM %g must be finite and nonnegative",
@@ -285,60 +291,32 @@ func SeamOverlapCriterion(maxOverlapM float64, severity assess.Severity) (assess
 				if !assess.BoxOverlaps(refs[i].Bounds, refs[j].Bounds) {
 					continue
 				}
-				inter := intersectBoxes(refs[i].Bounds, refs[j].Bounds)
-				depth, pt := deepestOverlap(a, b, inter, maxOverlapM)
-				if depth <= maxOverlapM {
+				over := overlapOfParts(a, b, refs[i].Bounds, refs[j].Bounds)
+				held, why := over.held(a.Path, b.Path)
+				if held.Value <= maxOverlapM {
 					continue
 				}
 				findings = append(findings, assess.Finding{
 					Code:     "warp.seam-overlap",
 					Severity: severity,
 					PartPath: a.Path + " <> " + b.Path,
-					Region:   assess.PointRegion(pt, math.Max(depth, 0.01)),
+					Region:   assess.PointRegion(over.at, math.Max(over.thick, 0.01)),
 					Measurement: assess.Measurement{
-						Quantity: "overlap-depth",
-						Unit:     "m",
-						Measured: depth,
+						Quantity: held.Quantity,
+						Unit:     held.Unit,
+						Measured: held.Value,
 						Limit:    maxOverlapM,
 						Minimum:  false,
 					},
-					Message: fmt.Sprintf("parts %q and %q interpenetrate by %.2f mm (limit %.2f mm)",
-						a.Path, b.Path, depth*1000, maxOverlapM*1000),
-					Hint: "adjust MateFrame placement, trim with Difference/SmoothDifference, or fuse with SmoothUnion",
+					Remedy: assess.Amount{Quantity: "move-to-clear", Unit: "m", Value: over.move},
+					Message: fmt.Sprintf("parts %q and %q interpenetrate by %.2f mm (limit %.2f mm), %s",
+						a.Path, b.Path, held.Value*1000, maxOverlapM*1000, why),
+					Hint: over.hint(b.Path),
 				})
 			}
 		}
 		return findings, nil
 	})
-}
-
-// deepestOverlap samples the box intersection of a and b for the deepest mutual
-// interior penetration beyond maxOverlapM.
-func deepestOverlap(a, b PlacedPart, inter maths.Box, maxOverlapM float64) (float64, maths.Vec) {
-	const grid = 5
-	span := inter.Max.Sub(inter.Min)
-	bestDepth := 0.0
-	var bestPt maths.Vec
-	for ix := range grid {
-		fx := (float64(ix) + 0.5) / float64(grid)
-		for iy := range grid {
-			fy := (float64(iy) + 0.5) / float64(grid)
-			for iz := range grid {
-				fz := (float64(iz) + 0.5) / float64(grid)
-				p := maths.V(inter.Min.X+fx*span.X, inter.Min.Y+fy*span.Y, inter.Min.Z+fz*span.Z)
-				dA := a.Solid.Distance(a.Space.In(p))
-				dB := b.Solid.Distance(b.Space.In(p))
-				if dA < -maxOverlapM && dB < -maxOverlapM {
-					depth := math.Min(-dA, -dB)
-					if depth > bestDepth {
-						bestDepth = depth
-						bestPt = p
-					}
-				}
-			}
-		}
-	}
-	return bestDepth, bestPt
 }
 
 // EnvelopeCriterion returns an assess.Criterion verifying that targetPath fits
@@ -404,7 +382,7 @@ func EnvelopeCriterion(containerPath, targetPath string, marginM float64) (asses
 				Quantity: "envelope-overshoot",
 				Unit:     "m",
 				Measured: maxOver,
-				Limit:    marginM,
+				Limit:    0, // Measured is already past the margin
 				Minimum:  false,
 			},
 			Message: fmt.Sprintf("part %q exceeds %q envelope on %s by %.2f mm",

@@ -108,6 +108,15 @@ type ProfileSweepSpec struct {
 
 // ProfileSweep is a checked variable-section solid with tapered rounded-rect
 // (or circular) profiles, optional twist, and optional raked end trims.
+//
+// An end is cut flat by its mouth disc: the plane there never reaches a part of the line that
+// turns back behind it. Most sections on a bent line are measured across the nearest place on
+// it, and far from the wall that distance can jump between two strands.
+//
+// A round section that tapers on a bent line is made of balls that touch its wall from inside.
+// It is as thick as asked all along, and its distance is 1-Lipschitz. On a tight bend the
+// circle at its thin cut sits over a little, towards the inside: by 0.04 mm where 50 mm goes to
+// 10 over 100, round a bend of 170.
 type ProfileSweep struct {
 	curve        *Curve
 	straight     bool
@@ -124,11 +133,17 @@ type ProfileSweep struct {
 	outerFeature Feature
 	startFeature Feature
 	endFeature   Feature
+
+	balls      *coneBalls // set when the section is round and tapers on a bent line
+	rakeSlack  float64    // how much further than its radius a raked mouth reaches
+	startLocal bool       // the start cut reaches only the first stretch
+	endLocal   bool       // the end cut reaches only the last stretch
+	stretches  []stretch
 }
 
 // NewProfileSweep validates the curve, profiles, curvature reach, twist, and
-// raked end normals, returning a checked ProfileSweep whose Distance is proven
-// <= 1-Lipschitz everywhere (Hart 1996, Sphere Tracing).
+// raked end normals, returning a checked ProfileSweep. A line may turn back behind its own
+// ends. Distance is 1-Lipschitz on a straight line and for a tapered round section.
 func NewProfileSweep(spec ProfileSweepSpec) (*ProfileSweep, error) {
 	if spec.Curve == nil {
 		return nil, ErrNilCurve
@@ -195,7 +210,7 @@ func NewProfileSweep(spec ProfileSweepSpec) (*ProfileSweep, error) {
 		bounds = padBox(spec.Curve.Bounds(), rakePad)
 	}
 
-	return &ProfileSweep{
+	sweep := &ProfileSweep{
 		curve:        spec.Curve,
 		straight:     straight,
 		startProf:    startProf,
@@ -211,7 +226,57 @@ func NewProfileSweep(spec ProfileSweepSpec) (*ProfileSweep, error) {
 		outerFeature: defaultFeature(spec.OuterFeature, FeatureOuter),
 		startFeature: defaultFeature(spec.StartFeature, FeatureStartCap),
 		endFeature:   defaultFeature(spec.EndFeature, FeatureEndCap),
-	}, nil
+	}
+	unraked := spec.StartRake == (maths.Vec{}) && spec.EndRake == (maths.Vec{})
+	if !straight && unraked && startProf.isRound() && endProf.isRound() && startProf != endProf {
+		sweep.balls = ballsInCone(startProf.HalfWidth, endProf.HalfWidth, length)
+		sweep.lipschitz = 1
+	}
+	sweep.cutIntoStretches()
+	return sweep, nil
+}
+
+// isRound reports whether the section is a circle.
+func (rect RoundedRect) isRound() bool {
+	return rect.HalfWidth == rect.CornerRadius && rect.HalfHeight == rect.CornerRadius
+}
+
+// cutIntoStretches finds which of the two flat cuts would reach a far part of the line, and
+// parts the line so that such a cut reaches only the stretch beside its own end.
+func (sweep *ProfileSweep) cutIntoStretches() {
+	curve := sweep.curve
+	sweep.rakeSlack = 1 / min(sweep.startNormal.Dot(sweep.startFrame.Axes.Z.Neg()),
+		sweep.endNormal.Dot(sweep.endFrame.Axes.Z))
+	whole := curve.whole()
+	sweep.stretches = []stretch{whole}
+	if sweep.straight {
+		return
+	}
+	length := curve.Length()
+	reach := sweep.maxRadius * sweep.rakeSlack * (1 + trimMarginFraction)
+	radius := func(s float64) float64 { return sweep.profileAt(s / length).maxRadius() }
+	sweep.startLocal = curve.planeReaches(sweep.startFrame.Origin, sweep.startNormal,
+		true, reach, radius)
+	sweep.endLocal = curve.planeReaches(sweep.endFrame.Origin, sweep.endNormal,
+		false, reach, radius)
+	if !sweep.startLocal && !sweep.endLocal {
+		return
+	}
+	var parts []stretch
+	middle := whole
+	if sweep.startLocal {
+		middle.first = curve.subSpanAt(min(reach, length/2)) + 1
+		parts = append(parts, stretch{first: 0, end: middle.first})
+	}
+	var last []stretch
+	if sweep.endLocal {
+		middle.end = curve.subSpanAt(max(length-reach, length/2))
+		last = []stretch{{first: middle.end, end: whole.end}}
+	}
+	if middle.first < middle.end {
+		parts = append(parts, middle)
+	}
+	sweep.stretches = append(parts, last...)
 }
 
 // resolveRakeNormal validates an optional outward trim normal against the
@@ -247,14 +312,25 @@ func (sweep *ProfileSweep) profileAt(u float64) RoundedRect {
 	}
 }
 
-// evaluateLocal projects point onto the sweep centerline and returns local
-// twisted profile coordinates (rx, ry), normalized arc u, rotated frame axes,
-// section profile, raw profile SDF, and raked start/end plane signed distances.
-func (sweep *ProfileSweep) evaluateLocal(point maths.Vec) (
-	rx, ry, u float64, axes maths.Orientation, prof RoundedRect,
-	dProf, dStart, dEnd float64) {
+// station is what a sweep says of a point against one stretch of its line.
+type station struct {
+	rx, ry, u float64
+	axes      maths.Orientation
+	prof      RoundedRect
+	dProf     float64   // signed distance to the wall, divided by the Lipschitz bound
+	radial    maths.Vec // for a ball sweep, the unit direction from the ball's centre
+}
+
+// station finds the place on part of the line that is nearest to point, and measures the
+// section there. alone says that part is the whole line, so nothing has to close its ends.
+func (sweep *ProfileSweep) station(point maths.Vec, part stretch, alone bool) station {
+	if sweep.balls != nil {
+		return sweep.ballStation(point, part)
+	}
 	var frame Frame
-	if sweep.straight {
+	var u float64
+	switch {
+	case sweep.straight:
 		rel := point.Sub(sweep.startFrame.Origin)
 		axis := sweep.startFrame.Axes.Z
 		s := math.Min(math.Max(rel.Dot(axis), 0), sweep.curve.totalLength)
@@ -263,40 +339,97 @@ func (sweep *ProfileSweep) evaluateLocal(point maths.Vec) (
 			Origin: sweep.startFrame.Origin.Add(axis.Scale(s)),
 			Axes:   sweep.startFrame.Axes,
 		}
-	} else {
-		segIdx, localU, _, _ := sweep.curve.nearestRaw(point)
+	default:
+		segIdx, localU, _, _ := sweep.curve.nearestAmong(point, part)
 		param := (float64(segIdx) + localU) / float64(len(sweep.curve.segments))
 		arcLen := sweep.curve.segments[segIdx].lengthAt(localU)
 		u = clampUnit(arcLen / sweep.curve.totalLength)
 		frame = sweep.curve.frameAtParam(param)
 	}
+	st := sweep.across(point, frame, u)
+	st.dProf = st.prof.distance(st.rx, st.ry) / sweep.lipschitz
+	if !alone {
+		// The section is measured across the line, so where a stretch stops it would run
+		// on for ever. A ball round the section closes it.
+		round := st.prof.maxRadius() * sweep.rakeSlack
+		st.dProf = math.Max(st.dProf, (point.Sub(frame.Origin).Len()-round)/sweep.lipschitz)
+	}
+	return st
+}
 
+// ballStation is station for a rod made of balls. Its u is where the nearest ball touches the
+// wall, so it runs from nought at the first cut to one at the last.
+func (sweep *ProfileSweep) ballStation(point maths.Vec, part stretch) station {
+	curve, balls := sweep.curve, sweep.balls
+	segIdx, localU, distance := curve.nearestBall(point, part, balls.first, balls.growth)
+	frame := curve.frameAtParam((float64(segIdx) + localU) / float64(len(curve.segments)))
+	s := curve.segments[segIdx].lengthAt(localU)
+
+	// The thick end is the start or the end of the line. onward is which way along the line
+	// goes out of it, and it only counts for the part of the line that has it.
+	thick, thickAt, onward, has := sweep.startFrame, 0.0, -1.0, part.first == 0
+	if balls.taper > 0 {
+		thick, thickAt, onward = sweep.endFrame, curve.totalLength, 1
+		has = part.end == curve.subSpanCount()
+	}
+	if has {
+		out := thick.Axes.Z.Scale(onward)
+		if past, away := balls.pastThickEnd(point, thick.Origin, out); away < distance {
+			distance, s = away, thickAt+onward*past
+			frame = Frame{Origin: thick.Origin.Add(out.Scale(past)), Axes: thick.Axes}
+		}
+	}
+	st := sweep.across(point, frame, clampUnit(balls.touches(s)/curve.totalLength))
+	st.dProf, st.radial = distance, point.Sub(frame.Origin).Unit()
+	return st
+}
+
+// across puts point into the section at frame, turned by as much of the twist as there is at
+// u. It leaves the distance to the wall to the caller.
+func (sweep *ProfileSweep) across(point maths.Vec, frame Frame, u float64) station {
 	local := frame.Axes.In(point.Sub(frame.Origin))
 	angle := sweep.twist * u
 	cosA, sinA := math.Cos(angle), math.Sin(angle)
-	rx = cosA*local.X + sinA*local.Y
-	ry = -sinA*local.X + cosA*local.Y
-	axes = maths.Orientation{
-		X: frame.Axes.X.Scale(cosA).Add(frame.Axes.Y.Scale(sinA)),
-		Y: frame.Axes.Y.Scale(cosA).Sub(frame.Axes.X.Scale(sinA)),
-		Z: frame.Axes.Z,
+	return station{
+		rx: cosA*local.X + sinA*local.Y,
+		ry: -sinA*local.X + cosA*local.Y,
+		u:  u,
+		axes: maths.Orientation{
+			X: frame.Axes.X.Scale(cosA).Add(frame.Axes.Y.Scale(sinA)),
+			Y: frame.Axes.Y.Scale(cosA).Sub(frame.Axes.X.Scale(sinA)),
+			Z: frame.Axes.Z,
+		},
+		prof: sweep.profileAt(u),
 	}
-
-	prof = sweep.profileAt(u)
-	dProf = prof.distance(rx, ry) / sweep.lipschitz
-	dStart = point.Sub(sweep.startFrame.Origin).Dot(sweep.startNormal)
-	dEnd = point.Sub(sweep.endFrame.Origin).Dot(sweep.endNormal)
-	return rx, ry, u, axes, prof, dProf, dStart, dEnd
 }
 
-// Distance returns a proven <= 1-Lipschitz conservative signed distance in
-// local metres.
+// evaluate returns the station that decides point, with the distances beyond the flat
+// cuts at the start and the end. A cut that does not reach that stretch is -Inf.
+func (sweep *ProfileSweep) evaluate(point maths.Vec) (best station, dStart, dEnd float64) {
+	worst := math.Inf(1)
+	for i, part := range sweep.stretches {
+		st := sweep.station(point, part, len(sweep.stretches) == 1)
+		start, end := math.Inf(-1), math.Inf(-1)
+		if !sweep.startLocal || i == 0 {
+			start = point.Sub(sweep.startFrame.Origin).Dot(sweep.startNormal)
+		}
+		if !sweep.endLocal || i == len(sweep.stretches)-1 {
+			end = point.Sub(sweep.endFrame.Origin).Dot(sweep.endNormal)
+		}
+		if d := max(st.dProf, start, end); d < worst {
+			worst, best, dStart, dEnd = d, st, start, end
+		}
+	}
+	return best, dStart, dEnd
+}
+
+// Distance returns a conservative signed distance in local metres.
 func (sweep *ProfileSweep) Distance(point maths.Vec) float64 {
 	if !point.Finite() {
 		return math.Inf(1)
 	}
-	_, _, _, _, _, dProf, dStart, dEnd := sweep.evaluateLocal(point)
-	return max(dProf, dStart, dEnd)
+	st, dStart, dEnd := sweep.evaluate(point)
+	return max(st.dProf, dStart, dEnd)
 }
 
 // Normal returns the outward unit surface normal at point.
@@ -314,7 +447,8 @@ func (sweep *ProfileSweep) Surface(point maths.Vec) SurfaceSample {
 	if !point.Finite() {
 		return SurfaceSample{}
 	}
-	rx, ry, u, axes, prof, dProf, dStart, dEnd := sweep.evaluateLocal(point)
+	st, dStart, dEnd := sweep.evaluate(point)
+	rx, ry, u, axes, prof, dProf := st.rx, st.ry, st.u, st.axes, st.prof, st.dProf
 	if dStart > dProf+surfaceTieTol && dStart >= dEnd-surfaceTieTol {
 		return SurfaceSample{
 			Normal:  sweep.startNormal,
@@ -333,12 +467,21 @@ func (sweep *ProfileSweep) Surface(point maths.Vec) SurfaceSample {
 			Feature: sweep.endFeature,
 		}
 	}
+	if sweep.balls != nil {
+		return SurfaceSample{Normal: st.radial, U: u, V: wrapUnit(math.Atan2(ry, rx)), HasUV: true,
+			Feature: sweep.outerFeature}
+	}
 	nx, ny := prof.normal(rx, ry)
 	worldN := axes.X.Scale(nx).Add(axes.Y.Scale(ny))
-	// Incorporate axial taper slope into the geometric wall normal.
-	dw := (sweep.endProf.HalfWidth - sweep.startProf.HalfWidth) / sweep.curve.totalLength
-	dh := (sweep.endProf.HalfHeight - sweep.startProf.HalfHeight) / sweep.curve.totalLength
-	nz := -(math.Abs(nx)*dw + math.Abs(ny)*dh)
+	// The wall leans as its sides move out. In a round corner both sides count, less the growth
+	// of its radius, which is in both. And a twist carries the wall round.
+	length := sweep.curve.totalLength
+	dw := (sweep.endProf.HalfWidth - sweep.startProf.HalfWidth) / length
+	dh := (sweep.endProf.HalfHeight - sweep.startProf.HalfHeight) / length
+	dr := (sweep.endProf.CornerRadius - sweep.startProf.CornerRadius) / length
+	wide, high := math.Abs(nx), math.Abs(ny)
+	round := sweep.twist / length * (nx*ry - ny*rx)
+	nz := -(wide*dw + high*dh - (wide+high-1)*dr - round)
 	worldN = worldN.Add(axes.Z.Scale(nz)).Unit()
 	return SurfaceSample{
 		Normal:  worldN,

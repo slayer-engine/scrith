@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 
 	"github.com/slayer-engine/scrith/maths"
 	"github.com/slayer-engine/scrith/scene/shape"
@@ -140,7 +141,7 @@ type CoonsShell struct {
 	halfThick    float64
 	midOffset    float64 // signed normal offset from S(u,v) to shell mid-surface
 	grooves      []Groove
-	grooveScale  float64 // conservative Lipschitz bound >= 1 for UV groove metric
+	grooveScale  float64 // divides a groove's figure: aspect, side spread and curvature
 	tiles        [coonsTileDivs * coonsTileDivs]coonsTile
 	bounds       maths.Box
 	outerFeature Feature
@@ -330,6 +331,7 @@ func (shell *CoonsShell) midPoint(u, v float64) (p, su, sv, n maths.Vec) {
 func (shell *CoonsShell) validateAndBuildTiles() error {
 	var normals [coonsCheckGrid + 1][coonsCheckGrid + 1]maths.Vec
 	var pts [coonsCheckGrid + 1][coonsCheckGrid + 1]maths.Vec
+	var sides [coonsCheckGrid + 1][coonsCheckGrid + 1][2]float64
 	maxKappa := 0.0
 	maxAspect := 1.0
 
@@ -350,6 +352,7 @@ func (shell *CoonsShell) validateAndBuildTiles() error {
 
 			// Track local metric anisotropy for conservative UV groove distance.
 			lu, lv := su.Len(), sv.Len()
+			sides[iu][iv] = [2]float64{lu, lv}
 			sinPhi := area / (lu * lv)
 			if sinPhi > 0 {
 				if invSin := 1 / sinPhi; invSin > maxAspect {
@@ -380,12 +383,14 @@ func (shell *CoonsShell) validateAndBuildTiles() error {
 
 	offsetReach := math.Abs(shell.midOffset) + shell.halfThick
 	if ratio := maxKappa * offsetReach; ratio >= maxCurvatureRatio {
-		return fmt.Errorf("%w: curvature*thickness = %.3f reaches %.2f (reduce thickness below %.4gm)",
-			ErrInvalidShell, ratio, maxCurvatureRatio, maxCurvatureRatio/maxKappa)
+		// A centred shell reaches half its thickness from the patch, the others all of it.
+		thickest := maxCurvatureRatio / maxKappa * shell.thickness / offsetReach
+		return fmt.Errorf("%w: curvature*thickness = %.3f reaches %.2f (reduce thickness to %sm or less)",
+			ErrInvalidShell, ratio, maxCurvatureRatio, justUnder(thickest))
 	}
 	// Conservative Lipschitz scale for UV-space groove evaluation.
 	if len(shell.grooves) > 0 {
-		shell.grooveScale = maxAspect / (1 - maxKappa*offsetReach)
+		shell.grooveScale = maxAspect * (1 + sideSpread(&sides)) / (1 - maxKappa*offsetReach)
 	}
 
 	// Build 8x8 conservative tile AABBs covering the offset shell.
@@ -433,6 +438,36 @@ func (shell *CoonsShell) validateAndBuildTiles() error {
 		}
 	}
 	return nil
+}
+
+// sideSpread bounds what a changing side length adds to a groove's slope. A groove is measured
+// as a step in (u, v) times the lengths |Su| and |Sv| where it is asked, so where those change
+// over the patch the distance changes with them. It is nought on a parallelogram.
+func sideSpread(sides *[coonsCheckGrid + 1][coonsCheckGrid + 1][2]float64) float64 {
+	shortest, sum := math.Inf(1), 0.0
+	for side := range 2 {
+		var steepU, steepV float64
+		for iu := range coonsCheckGrid + 1 {
+			for iv := range coonsCheckGrid + 1 {
+				here := sides[iu][iv][side]
+				shortest = math.Min(shortest, here)
+				if iu < coonsCheckGrid {
+					steepU = math.Max(steepU, math.Abs(sides[iu+1][iv][side]-here))
+				}
+				if iv < coonsCheckGrid {
+					steepV = math.Max(steepV, math.Abs(sides[iu][iv+1][side]-here))
+				}
+			}
+		}
+		sum += steepU*steepU + steepV*steepV
+	}
+	return math.Sqrt(sum) * coonsCheckGrid / shortest
+}
+
+// justUnder writes limit to four figures, rounded down and never onto limit itself.
+func justUnder(limit float64) string {
+	unit := math.Pow(10, math.Floor(math.Log10(limit))-3)
+	return strconv.FormatFloat(math.Floor(limit/unit*(1-1e-9))*unit, 'g', 4, 64)
 }
 
 // checkPatchEdge validates no normal fold-over between adjacent grid samples
@@ -511,6 +546,14 @@ func (shell *CoonsShell) projectTile(point maths.Vec, u, v,
 		b2 := -r.Dot(sv)
 		du := (a22*b1 - a12*b2) / det
 		dv := (a11*b2 - a12*b1) / det
+		// Against an edge the step runs along it. Clamping the free step instead would
+		// stop short of the nearest place, and the distance would be too long there.
+		if (v <= vMin && dv < 0) || (v >= vMax && dv > 0) {
+			du, dv = b1/a11, 0
+		}
+		if (u <= uMin && du < 0) || (u >= uMax && du > 0) {
+			du, dv = 0, b2/a22
+		}
 
 		// Backtracking line search ensures monotonic decrease of |p - point|^2.
 		step := 1.0

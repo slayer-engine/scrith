@@ -57,8 +57,10 @@ func fftBy(a, turns []complex128) {
 		half := size / 2
 		own := turns[half-1 : size-1]
 		for start := 0; start < n; start += size {
-			near := a[start : start+half]
-			far := a[start+half : start+size]
+			// both cut to the turns' length, so that no step of theirs is
+			// checked against its ends
+			near := a[start : start+half][:len(own)]
+			far := a[start+half : start+size][:len(own)]
 			for k, w := range own {
 				u, v := near[k], turned(far[k], w)
 				near[k], far[k] = u+v, u-v
@@ -75,34 +77,54 @@ func fft2(a []complex128, n int, inverse bool) {
 // fftBand is fft2 of a grid whose rows past a wave number are all nought,
 // whichever way they turn: a row of nought is its own transform, and is left.
 func fftBand(a []complex128, n, highest int, turns []complex128) {
+	fftRows(a, n, highest, turns)
+	transformColumns(a, n, turns)
+}
+
+// fftRows is the first half of fftBand, over the rows.
+func fftRows(a []complex128, n, highest int, turns []complex128) {
 	for row := range n {
 		if waves := wave(row, n); max(waves, -waves) <= highest {
 			fftBy(a[row*n:(row+1)*n], turns)
 		}
 	}
-	transformColumns(a, n, turns)
 }
 
 // fftColumnBlock groups nearby columns so reads touch adjacent grid cells.
 const fftColumnBlock = 16
 
+// fftColumnGap is the values left unused after each column in the scratch
+// buffer. Columns a power of two apart would all be kept in the same few
+// lines of the processor's cache and put each other out of it.
+const fftColumnGap = 8
+
 // transformColumns transforms adjacent columns from one scratch buffer.
 func transformColumns(a []complex128, n int, turns []complex128) {
 	width := min(n, fftColumnBlock)
-	block := make([]complex128, width*n)
+	apart := n + fftColumnGap
+	block := make([]complex128, width*apart)
 	for start := 0; start < n; start += width {
+		columnsOf(block, a, n, start, width, turns)
 		for y := range n {
-			for x := range width {
-				block[x*n+y] = a[y*n+start+x]
+			row := a[y*n+start : y*n+start+width]
+			for x := range row {
+				row[x] = block[x*apart+y]
 			}
 		}
-		for x := range width {
-			fftBy(block[x*n:(x+1)*n], turns)
+	}
+}
+
+// columnsOf puts in a scratch buffer the transforms of so many adjacent
+// columns of an n by n grid, from one of them on, each column after the last
+// and fftColumnGap further.
+func columnsOf(block, a []complex128, n, start, width int, turns []complex128) {
+	apart := n + fftColumnGap
+	for y := range n {
+		for x, value := range a[y*n+start : y*n+start+width] {
+			block[x*apart+y] = value
 		}
-		for y := range n {
-			for x := range width {
-				a[y*n+start+x] = block[x*n+y]
-			}
-		}
+	}
+	for x := range width {
+		fftBy(block[x*apart:x*apart+n], turns)
 	}
 }

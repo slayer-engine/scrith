@@ -99,7 +99,7 @@ func (sea *Sea) Pack() SeaPacked {
 func bandReach(band *oceantex.Field) float64 {
 	var reach float64
 	for _, height := range band.Height {
-		reach = math.Max(reach, math.Abs(height))
+		reach = max(reach, math.Abs(height))
 	}
 	return reach
 }

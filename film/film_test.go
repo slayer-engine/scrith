@@ -18,14 +18,16 @@ var up = maths.V(0, 1, 0)
 func near(a, b float64) bool { return math.Abs(a-b) <= 1e-12 }
 
 // allowedImport is whether a file of film may import the path: the standard
-// library, slayer's maths and extant kinds, celestial and libtheme, and the
-// film package itself from an external test.
+// library, slayer's maths and extant kinds, celestial and libtheme; and
+// from a test, film itself, its mocks and the library that drives them.
 func allowedImport(file, path string) bool {
 	switch {
 	case !strings.Contains(path, "."): // standard library
 		return true
 	case strings.HasSuffix(file, "_test.go") &&
-		path == "github.com/slayer-engine/scrith/film":
+		(path == "github.com/slayer-engine/scrith/film" ||
+			path == "github.com/slayer-engine/scrith/film/mocks" ||
+			path == "go.uber.org/mock/gomock"):
 		return true // external tests exercise this package's public API
 	case path == "github.com/slayer-engine/scrith/maths":
 		return true

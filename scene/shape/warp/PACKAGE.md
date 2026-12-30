@@ -1,15 +1,23 @@
 # scene/shape/warp
 
 rg search terms: warp, Curve, Knot, Frame, Sweep, Tube, ProfileSweep,
-RoundedRect, CoonsShell, Groove, SlotArray, SmoothUnion, SmoothDifference,
-SmoothIntersection, MateFrame, SolidGroup, CheckEnvelope, ProbeSeat,
-SharpExteriorEdgeCriterion, SeamOverlapCriterion, EnvelopeCriterion,
-SeatOpennessCriterion, FrugalLODCriterion, Solid, SurfaceField, scrooge, assess
+RoundedRect, CoonsShell, Groove, SlotArray, Union, Difference, Intersection,
+SmoothUnion, SmoothDifference, SmoothIntersection, MateFrame, SolidGroup,
+CheckEnvelope, ProbeSeat, SharpExteriorEdgeCriterion, SeamOverlapCriterion,
+EnvelopeCriterion, SeatOpennessCriterion, FrugalLODCriterion, Solid,
+SurfaceField, Volute, Impeller, PistonBlock, RotaryBlock, scrooge, assess
 
-**What it is.** Checked local-space parametric and implicit geometry on one
-representation, feeding `scrith/scene/shape` tracing, `scrith/scene/voxel`
-contouring (`voxel.SurfaceField`), and `scrith/maths/strategies/scrooge`
-group level-of-detail (`SolidGroup`).
+**What it is.** For when a ball or a tube won't do. It bends pipes, stretches
+skins between curves, drills holes, cuts grooves, and melts one thing into
+another. It looks over what you ask for before it hands it to you, and if that
+can't be made it says what's wrong with it, and often what would do instead.
+The smallest [example](example_test.go) is a pipe with a window in its side. The
+way to learn it is to [make a desk lamp](../../../doc/warp-authoring.md).
+
+What it makes is a `Solid`. A solid is a `shape.Shape` too, so it can be traced
+like any other. `SurfaceField` hands one to `scene/voxel` to be made into
+triangles. A `SolidGroup` is several of them, each in its place, and from far
+away it's drawn as one plain thing.
 
 **Where it sits.** Imported by geometry recipes and stage adapters in
 `manufactory` and `slayer`. Leans on `maths`, `maths/strategies/scrooge`,
@@ -19,17 +27,26 @@ group level-of-detail (`SolidGroup`).
 **Start reading at.** `warp.go` for `Solid`, `FromShape` and `SurfaceField`;
 `curve.go` for `Curve` and transported frames; `sweep.go` for `Sweep`;
 `tube.go` for analytic straight/tapered `Tube` (`shape.Hitter`);
-`profile_sweep.go` for `ProfileSweep` and `RoundedRect`.
+`profile_sweep.go` for `ProfileSweep` and `RoundedRect`, `stretch.go` for how its flat ends
+reach only the stretch of line beside them, and `cone_balls.go` for a round rod that tapers
+on a bent line.
 
 See `csg.go` and `smooth_csg.go` for hard and smooth booleans; `coons.go` for
 `CoonsShell`, `Groove` and `SlotArray`; `solid_group.go` for `MateFrame`,
 `SolidGroup` (`scrooge.Node`), `CheckEnvelope` and `ProbeSeat`.
 
+`overlap.go` finds where two parts overlap, how far one would have to go to be clear, and which
+number a limit is held to. `overlap_thickness.go` finds how thick the piece is that they share.
 See `audit.go` for `SolidGroup.Subject`, `SolidGroup.PartsIn`, `SolidGroup.Assess`,
-and shared `scrith/assess.Criterion` builders. For agent playbooks, see
-[sculpting prompts](../../../doc/sculpting-prompts.md),
-[creating new assets](../../../doc/warp-authoring.md) and
-[refining extant assets](../../../doc/warp-refining-assets.md).
+and shared `scrith/assess.Criterion` builders; `volute.go`, `impeller.go`,
+`piston_block.go` and `rotary_block.go` for engine parts that come ready made.
+
+There are five pages to go with it:
+[making something new](../../../doc/warp-authoring.md),
+[adding detail to something you have](../../../doc/warp-refining-assets.md),
+[machines, and things that grew](../../../doc/warp-mechanical-and-organic.md),
+[drawing it on the graphics card](../../../doc/warp-on-gpu.md) and
+[asking for a sculpture](../../../doc/sculpting-prompts.md).
 
 ## Conventions and domains
 
@@ -101,22 +118,15 @@ Implementation thresholds labeled as picked (not physical measurements):
 `maxCurvatureRatio = 0.95`, `trimMarginFraction = 0.25`,
 `overlapSamplesPerSub = 5`, `surfaceTieTol = 1e-12`.
 
-## Scope and backend support
+## How each of them is traced and drawn
 
-- **Scope and backend support:**
-  - **Tested in Slices 1–2:** Piecewise cubic Hermite curves, Wang
-    double-reflection frames, checked circular solid and hollow sweeps
-    (`OpenEnds` and `ClosedEnds`, tight straight bounds, turn-back mouth
-    clearance), analytic straight/tapered `Tube` (`shape.Hitter`), variable
-    `RoundedRect` `ProfileSweep` (taper, twist, raked trims), and hard/smooth
-    booleans (`Union`, `Difference`, `Intersection`, `Smooth*`).
-  - **Tested in Slice 3 and Assemblies:** Checked bilinear `CoonsShell`
-    (`ShellCentered`, `ShellInward`, `ShellOutward`, Coons 1967 MAC-TR-41) with
-    UV-space `Groove` and `SlotArray` cuts, `MateFrame` and `SolidGroup`
-    implementing `scrooge.Node`, built-in `CheckEnvelope` and `ProbeSeat`
-    sculpting checks, CPU tracing, and `voxel.SurfaceField` contouring.
-  - **Deferred to later slices:** Periodic impeller solids, constrained
-    Manufactory route generation, and native Metal Warp evaluation. `Sweep`
-    intentionally stays off `shape.Hitter` so curved multi-crossing geometry
-    remains on conservative sphere tracing; straight/tapered `Tube` implements
-    `shape.Hitter` directly with exact analytic first-hit intersection.
+- **`Tube`** is straight, so it implements `shape.Hitter`: a ray's first hit on it
+  is worked out exactly.
+- **`Sweep`** stays off `shape.Hitter` on purpose. A ray can cross a bent pipe many
+  times, so it's traced by its distance, a safe step at a time.
+- **`CoonsShell`** is a bilinear Coons patch (Coons 1967, MAC-TR-41) with a
+  thickness. Its `Groove` and `SlotArray` cuts are worked out in the patch's own
+  UV, so they follow it.
+- **The graphics card** doesn't work with distances. Slayer cuts a `Solid` into
+  triangles first, and [this page](../../../doc/warp-on-gpu.md) says how finely, and
+  what can't be cut.

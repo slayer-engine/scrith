@@ -1,218 +1,212 @@
-# Scrith packages
+# What's in Scrith
 
-A guide to package responsibilities and boundaries in
-`github.com/slayer-engine/scrith`. Import paths below are relative to
-`github.com/slayer-engine/scrith/`. Each package directory also holds a
-`PACKAGE.md` with search terms and entry points.
+Every package, by what you'd want it for. A name takes you to the package's own page,
+which sits beside the code and says where to start reading. To import one, put
+`github.com/slayer-engine/scrith/` in front of it.
 
-## Geometry and arithmetic
+If you're new, read [`maths`](maths/PACKAGE.md), [`scene/shape`](scene/shape/PACKAGE.md),
+[`materials`](materials/PACKAGE.md) and [`scene/thing`](scene/thing/PACKAGE.md), in that
+order. The rest will make sense after them.
 
-- **[assess](assess/PACKAGE.md):** shared non-fatal spatial assessment,
-  `Finding`, `Report`, `Progress`, `Subject`, `Criterion`, and `Suite`
-  primitives used across Scrith, Manufactory, Rigs, and Slayer.
-- **[maths](maths/PACKAGE.md):** vectors, rays, boxes, orientations,
-  subspaces, linear RGB light, wavelength bands and shared helpers. Right-handed,
-  Y up, negative Z forward. See [maths/README.md](maths/README.md).
-- **[maths/hexes](maths/hexes/PACKAGE.md):** hexagonal tilings of spheres,
-  cylinder interiors and planes, with point-to-tile lookup and refinement.
-- **[maths/noise](maths/noise/PACKAGE.md):** stateless seeded hashes and
-  smooth noise with no shared mutable random stream.
-- **[maths/strategies](maths/strategies/PACKAGE.md):** shared rendering
-  strategy maths: camera-box visibility and light-tree partitioning.
-- **[maths/strategies/scrooge](maths/strategies/scrooge/PACKAGE.md):** demand-driven
-  detail budgeting so nothing is built finer than a picture can show.
-- **[mesh](mesh/PACKAGE.md):** validated triangle meshes with lazy bounding
-  hierarchies, weld-preserving refits, surface picking, rest points, fibres, wind deformation,
-  pre-validation `RawSurface` and `PointCloud`, `VertexColour` and `SolidShells`.
-- **[mesh/cast](mesh/cast/PACKAGE.md):** dual triangle mesh construction from
-  a hexagonal tiling.
-- **[printcheck](printcheck/PACKAGE.md):** read-only manufacturing checks
-  (manifoldness, pinch vertices, self-intersections, shell containment,
-  cavities, sampled wall thickness, evacuation, overhangs and build envelopes).
-- **[repair](repair/PACKAGE.md):** explicit opt-in mesh and point-cloud repair
-  (welding, area/confidence pruning, shell orientation, planar/plinth capping,
-  budgeted Generalized Winding Number remeshing and point-cloud reconstruction).
-- **[scene/shape](scene/shape/PACKAGE.md):** local-space shapes (`Shape`,
-  `Hitter`, `GeometricNormaler`, `Sphere`, `Plane`, `Tube`, `Mesh`,
-  `MeshGroup`, `HeightField`).
-- **[scene/shape/globe](scene/shape/globe/PACKAGE.md):** planet-sized sphere
-  centred at the local origin with horizon-safe intersection arithmetic.
-- **[scene/shape/warp](scene/shape/warp/PACKAGE.md):** checked local-space
-  parametric and implicit geometry (cubic Hermite curves, double-reflection
-  frames, proven 1-Lipschitz circular sweeps, hard booleans and voxel field
-  adapter).
-- **[scene/voxel](scene/voxel/PACKAGE.md):** palette-painted cube grids with
-  exact ray stepping, continuous `SurfaceField` contouring and mesh smoothing.
-- **[scene/voxel/vox](scene/voxel/vox/PACKAGE.md):** MagicaVoxel `.vox`
-  reader and writer (versions 150 and 200) with Z-up axis conversion.
-- **[scene/voxel/carve](scene/voxel/carve/PACKAGE.md):** procedural voxel
-  carving from ordered fill/carve specs, noise roughening and height bands.
+## Shapes
 
-## Optical materials, spectra and scattering
+- **[`maths`](maths/PACKAGE.md):** points, directions, rays, boxes and turns, and places
+  that sit inside other places. Light too, as amounts of red, green and blue. Nearly
+  everything here is written with it.
+- **[`maths/noise`](maths/noise/PACKAGE.md):** chance that you can have again. Give it the
+  same number and it's irregular in the same way.
+- **[`maths/hexes`](maths/hexes/PACKAGE.md):** hexagons over a floor, a ball or a band, and
+  which one you're standing in.
+- **[`scene/shape`](scene/shape/PACKAGE.md):** balls, floors, tubes, meshes and hills, and
+  the two questions that every shape answers: how far am I from you, and where does this
+  ray meet you?
+- **[`scene/shape/warp`](scene/shape/warp/PACKAGE.md):** pipes along a curve, skins
+  stretched between curves, holes, grooves, and one thing melted into another. It looks a
+  shape over before it hands it to you.
+- **[`scene/shape/globe`](scene/shape/globe/PACKAGE.md):** a ball the size of a planet that
+  is right to a nanometre, whether you're standing on it or in orbit.
+- **[`mesh`](mesh/PACKAGE.md):** triangles. It checks them, finds the one a ray hits
+  without trying them all, and can paint them, or bend them in the wind.
+- **[`mesh/cast`](mesh/cast/PACKAGE.md):** a mesh made out of a tiling of hexagons, so that
+  the ground and its tiles are the same thing.
+- **[`scene/voxel`](scene/voxel/PACKAGE.md):** things built of cubes, and smooth skins drawn
+  over them.
+- **[`scene/voxel/carve`](scene/voxel/carve/PACKAGE.md):** a block, and a list of what to
+  fill and what to carve away, in order.
+- **[`scene/voxel/vox`](scene/voxel/vox/PACKAGE.md):** reads and writes MagicaVoxel's files.
+- **[`scene/assembly`](scene/assembly/PACKAGE.md):** parts hung on mounts, the joints that
+  move them, and whether each pin fits its hole.
+- **[`scene/autopopulate`](scene/autopopulate/PACKAGE.md):** you name what might grow in a
+  region, and it says which of them stands where.
+- **[`printcheck`](printcheck/PACKAGE.md):** could a printer make this? It looks for leaks,
+  thin walls, overhangs and hollows that nothing can drain out of. It changes nothing.
+- **[`repair`](repair/PACKAGE.md):** mends a broken mesh or a scan, if you ask it to, and
+  marks every triangle that it had to make up.
 
-- **[materials](materials/PACKAGE.md):** elements, chemical formulas, bulk
-  optical materials, mixtures and particles from measured refractive data.
-- **[materials/fibre](materials/fibre/PACKAGE.md):** single-fibre scattering
-  for circular dielectric shafts. See [materials/fibre/README.md](materials/fibre/README.md).
-- **[materials/tissue](materials/tissue/PACKAGE.md):** diffuse optical flux
-  crossing finite layered media.
-- **[radiance](radiance/PACKAGE.md):** spectral radiance per square metre,
-  steradian and nanometre, including Planck black-body emission.
-- **[spectrum](spectrum/PACKAGE.md):** wavelength-sampled light and conversion
-  to linear RGB.
-- **[spectrum/lines](spectrum/lines/PACKAGE.md):** emission colours built
-  from elemental spectral lines.
-- **[observer](observer/PACKAGE.md):** CIE 1931 standard observer colour
-  conversion from spectral light.
-- **[scatter/mie](scatter/mie/PACKAGE.md):** Mie scattering from Maxwell's
-  equations for single spheres and size distributions.
-- **[scatter/rayleigh](scatter/rayleigh/PACKAGE.md):** molecular Rayleigh
-  cross-section, phase function and importance sampling.
+## What things are made of
 
-## Scene primitives
+- **[`materials`](materials/PACKAGE.md):** metals, alloys, semiconductors and water: what's
+  in them, how heavy they are and what they do with light, with the source of each number.
+- **[`materials/fibre`](materials/fibre/PACKAGE.md):** one hair, and where the light goes
+  that hits it.
+- **[`materials/tissue`](materials/tissue/PACKAGE.md):** light that goes into something thin
+  and layered, and how much comes out at the back.
+- **[`scene/thing`](scene/thing/PACKAGE.md):** a shape, a material and a place, made into
+  something that can be in a scene. It has the motions as well (turning, growing, going
+  round something else) and the world that holds everything.
+- **[`scene/texture`](scene/texture/PACKAGE.md):** patterns that go all the way through:
+  wood, stone, cloth, asphalt, stained glass, lava, the lights of a city from above.
+- **[`scene/swatches`](scene/swatches/PACKAGE.md):** the paint box the first scenes were
+  painted from.
 
-- **[scene/assembly](scene/assembly/PACKAGE.md):** parts hung on mounts, the
-  joints that move them, and whether each pin fits its bore.
-- **[scene/thing](scene/thing/PACKAGE.md):** scene objects, materials,
-  finishes, lights, volumes, nested motions and geometry census.
-- **[scene/medium](scene/medium/PACKAGE.md):** participating density fields
-  for smoke, clouds, atmospheres, discs, jets, plumes and cavities.
-- **[scene/gas](scene/gas/PACKAGE.md):** band-dependent absorption,
-  scattering and phase functions for planetary gases.
-- **[scene/sky](scene/sky/PACKAGE.md):** distant illumination indexed by
-  direction for CPU and GPU shading.
-- **[scene/texture](scene/texture/PACKAGE.md):** procedural and image-mapped
-  3D surface appearance (checkers, hexes, bands, storms, aurorae, wood,
-  wireframes).
-- **[scene/storage](scene/storage/PACKAGE.md):** geometry memory ownership
-  accounting independent of renderer selection.
-- **[scene/swatches](scene/swatches/PACKAGE.md):** named paint box used by
-  the original scenes.
-- **[scene/autopopulate](scene/autopopulate/PACKAGE.md):** fixed-lattice
-  distribution of authored scenery candidates.
-- **[scene/footprint](scene/footprint/PACKAGE.md):** perspective-view screen
-  footprint estimation for bounded geometry.
+## Light and colour
 
-## Places and routes
+- **[`radiance`](radiance/PACKAGE.md):** how much light something gives off for being hot.
+- **[`spectrum`](spectrum/PACKAGE.md):** light sorted by wavelength, sunlight for one, and
+  what red, green and blue it comes to.
+- **[`spectrum/lines`](spectrum/lines/PACKAGE.md):** the colour that an element burns.
+- **[`observer`](observer/PACKAGE.md):** what a light looks like to a human eye.
+- **[`scatter/rayleigh`](scatter/rayleigh/PACKAGE.md):** how air scatters light. It's why
+  the sky is blue.
+- **[`scatter/mie`](scatter/mie/PACKAGE.md):** how a drop or a grain of dust does it. It's
+  why clouds are white.
+- **[`film`](film/PACKAGE.md):** lamps and cameras. The sun, floods, spots and lasers on one
+  side, pinholes and real lenses on the other.
 
-- **[waypoints](waypoints/PACKAGE.md):** planned routes for vehicles of every
-  kind: waypoints, a regime for each leg (`Surface` along a body's surface;
-  `Transfer` and `Assist` present and refusing as unbuilt), the track a route
-  works out to, with its speed, height, heading, Mach and attitude readings,
-  fields (`Empty`, `Gravity`) and a `thing.Motion` for a scene.
-- **[waypoints/frame](waypoints/frame/PACKAGE.md):** bodies and the inertial,
-  surface and local frames that hang on them, carrying a state between
-  frames, and geodesy (geodetic places, great circles and rhumb lines). The
-  ground of the `waypoints` package of routes.
+## Air and sky
 
-## Physical elements
+- **[`elements/air`](elements/air/PACKAGE.md):** a planet's air from the ground up, Earth's
+  and Venus's to begin with, and the light that comes down through it.
+- **[`elements/air/sky`](elements/air/sky/PACKAGE.md):** the colour of the sky in every
+  direction, by sun or by moon, through twilight and into the dark.
+- **[`elements/air/skylight`](elements/air/skylight/PACKAGE.md):** the same question asked of
+  one wavelength, at any height.
+- **[`elements/air/moonlight`](elements/air/moonlight/PACKAGE.md):** how bright a full moon is.
+- **[`elements/air/skyglow`](elements/air/skyglow/PACKAGE.md):** the glow over a city at
+  night, made of the city's own lights.
+- **[`scene/sky`](scene/sky/PACKAGE.md):** whatever is behind everything: a plain sky, stars,
+  the real stars, clouds.
+- **[`scene/medium`](scene/medium/PACKAGE.md):** things you can see into: smoke, clouds,
+  gas giants, aurora, the flame behind a jet.
+- **[`scene/gas`](scene/gas/PACKAGE.md):** what a gas takes out of the light and what it
+  gives back, colour by colour.
+- **[`elements/earth/weather`](elements/earth/weather/PACKAGE.md):** wind on a planet that
+  turns. Nobody places the storms. They come out of the flow.
 
-- **[elements/air](elements/air/PACKAGE.md):** planetary air columns and
-  light-transport planning.
-- **[elements/air/moonlight](elements/air/moonlight/PACKAGE.md):** full-moon
-  illumination and atmospheric attenuation.
-- **[elements/air/sky](elements/air/sky/PACKAGE.md):** single-scattering sky
-  tables from distant light.
-- **[elements/air/skyglow](elements/air/skyglow/PACKAGE.md):** urban skyglow
-  scattered back by an overhead air layer.
-- **[elements/air/skylight](elements/air/skylight/PACKAGE.md):** monochromatic
-  sunlight scattered by planetary air and ground.
-- **[elements/earth/biome](elements/earth/biome/PACKAGE.md):** tile painting
-  from seeded height and wetness fields.
-- **[elements/earth/occultation](elements/earth/occultation/PACKAGE.md):**
-  ring optical-depth profile reader for PDS Ring-Moon Systems Node data.
-- **[elements/earth/planet](elements/earth/planet/PACKAGE.md):** reflected
-  starlight from layered planetary atmospheres.
-- **[elements/earth/strew](elements/earth/strew/PACKAGE.md):** multi-scale
-  ground-founded stone scattering over terrain.
-- **[elements/earth/terrain](elements/earth/terrain/PACKAGE.md):** measured
-  elevation raster reader and terrain mesh builder.
-- **[elements/earth/titan](elements/earth/titan/PACKAGE.md):** planetary
-  ground heights combining measured maps with procedural continuation.
-- **[elements/earth/titan/over](elements/earth/titan/over/PACKAGE.md):**
-  fine procedural relief layered over a fixed stretch of mapped ground.
-- **[elements/earth/titan/terrace](elements/earth/titan/terrace/PACKAGE.md):**
-  cut-and-fill terraced slopes with dry-stone retaining walls.
-- **[elements/earth/weather](elements/earth/weather/PACKAGE.md):** thin
-  rotating-sphere atmospheric circulation model.
-- **[elements/earth/weathering](elements/earth/weathering/PACKAGE.md):**
-  world-level surface weathering rules across a set.
-- **[elements/fire/embers](elements/fire/embers/PACKAGE.md):** prescribed
-  firebrand trajectories and cooling.
-- **[elements/fire/firefront](elements/fire/firefront/PACKAGE.md):**
-  prescribed ignition scheduling over fuel locations.
-- **[elements/fire/flame](elements/fire/flame/PACKAGE.md):** firelight from
-  hot soot and size-dependent flame puffing.
-- **[elements/fire/fuelbed](elements/fire/fuelbed/PACKAGE.md):** surface
-  layer heat and fuel evolution.
-- **[elements/fire/plume](elements/fire/plume/PACKAGE.md):** buoyant smoke
-  plumes above fires.
-- **[elements/water/arid](elements/water/arid/PACKAGE.md):** unified ocean,
-  lake and shore water owner. See [elements/water/arid/README.md](elements/water/arid/README.md).
-- **[elements/water/arid/oceantex](elements/water/arid/oceantex/PACKAGE.md):**
-  published-formula CPU ocean renderer from beach to orbit. See
-  [elements/water/arid/oceantex/README.md](elements/water/arid/oceantex/README.md).
-- **[elements/water/foam](elements/water/foam/PACKAGE.md):** white water once it
-  is made: how much lies where, how it goes, and the lace it opens into.
-- **[elements/water/spray](elements/water/spray/PACKAGE.md):** the water a body
-  throws into the air where it drives into the sea, and the cloud its drops are.
-- **[elements/water/wake](elements/water/wake/PACKAGE.md):** the waves a body
-  raises and the foam it leaves in the water it moves through, from its shape
-  and its speed. Berths measure hull depth separately from wave exclusion.
-- **[elements/water/wet](elements/water/wet/PACKAGE.md):** the water that clings
-  to a body in the sea: how high up it that has come of late, and how it looks.
-- **[elements/water/whitecap](elements/water/whitecap/PACKAGE.md):** the white a
-  wind makes of the open sea: which of its waves break, and the foam they leave.
+## Water
 
-## Simulations
+- **[`elements/water/arid`](elements/water/arid/PACKAGE.md):** the sea, the lake and the
+  shore. This is where to ask for water.
+- **[`elements/water/arid/oceantex`](elements/water/arid/oceantex/PACKAGE.md):** the sea from
+  published formulas, seen from anywhere between the beach and orbit.
+- **[`elements/water/wake`](elements/water/wake/PACKAGE.md):** the waves that something
+  leaves behind it, from its shape and its speed. It was never told what a boat is.
+- **[`elements/water/spray`](elements/water/spray/PACKAGE.md):** the water it throws in the
+  air when it drives into a wave.
+- **[`elements/water/foam`](elements/water/foam/PACKAGE.md):** white water, and the lace it
+  opens into as it goes.
+- **[`elements/water/whitecap`](elements/water/whitecap/PACKAGE.md):** which waves break when
+  the wind gets up.
+- **[`elements/water/wet`](elements/water/wet/PACKAGE.md):** how far up a hull the water has
+  been, and how long it takes to dry.
+- **[`elements/water/dapple`](elements/water/dapple/PACKAGE.md):** the net of light on the
+  bottom, and the one that plays up the side of a boat.
 
-- **[simulation/flow](simulation/flow/PACKAGE.md):** periodic 2D
-  incompressible Navier-Stokes CPU reference. See
-  [simulation/flow/README.md](simulation/flow/README.md).
-- **[simulation/gravitational](simulation/gravitational/PACKAGE.md):** weak
-  vacuum plane-front gravitational strain propagation. See
-  [simulation/gravitational/README.md](simulation/gravitational/README.md).
-- **[simulation/optics](simulation/optics/PACKAGE.md):** angular-spectrum
-  monochromatic scalar wave propagation. See
-  [simulation/optics/README.md](simulation/optics/README.md).
-- **[simulation/spectral](simulation/spectral/PACKAGE.md):** 2D complex
-  Fourier transforms (CPU and Metal). See
-  [simulation/spectral/README.md](simulation/spectral/README.md) and
-  [simulation/spectral/README-METAL.md](simulation/spectral/README-METAL.md).
-- **[simulation/waves](simulation/waves/PACKAGE.md):** independent Fourier
-  oscillators for linear surface waves. See
-  [simulation/waves/README.md](simulation/waves/README.md).
+## Fire and smoke
 
-## Metal bridge, film and frame
+- **[`elements/fire/flame`](elements/fire/flame/PACKAGE.md):** the light of hot soot, and how
+  a flame puffs: a match quickly, a bonfire slowly.
+- **[`elements/fire/plume`](elements/fire/plume/PACKAGE.md):** the smoke over it, carried up
+  by its own heat.
+- **[`elements/fire/embers`](elements/fire/embers/PACKAGE.md):** sparks that fly and cool, and
+  fireworks.
+- **[`elements/fire/firefront`](elements/fire/firefront/PACKAGE.md):** what catches when,
+  where you've said how it spreads.
+- **[`elements/fire/fuelbed`](elements/fire/fuelbed/PACKAGE.md):** what's left to burn, and
+  how hot it is.
 
-- **[metal](metal/PACKAGE.md):** cgo bridge to Apple's Metal API, runtime
-  shader compilation, shared kernels, grid streaming and ray-tracing
-  acceleration structures.
-- **[film](film/PACKAGE.md):** emitters and camera projections.
-- **[render/frame](render/frame/PACKAGE.md):** rendered pixel grid holding
-  linear light, coverage and first-hit depth.
-- **[trace/extant](trace/extant/PACKAGE.md):** trace mode kinds and active
-  trace stack markers shared by renderers.
+## Ground
 
-## Music and clocks
+- **[`elements/earth/titan`](elements/earth/titan/PACKAGE.md):** the ground of a whole world,
+  from real maps as far as they go and made up from there down.
+- **[`elements/earth/titan/over`](elements/earth/titan/over/PACKAGE.md):** detail finer than
+  the map, with every surveyed height left where the survey put it.
+- **[`elements/earth/titan/terrace`](elements/earth/titan/terrace/PACKAGE.md):** terraces cut
+  into a slope the way they're really built: what's dug out above is filled in below.
+- **[`elements/earth/terrain`](elements/earth/terrain/PACKAGE.md):** reads big survey files
+  a tile at a time, and makes hills of them.
+- **[`elements/earth/strew`](elements/earth/strew/PACKAGE.md):** stones lying about, many
+  small ones and a few big ones, more of them where it's steep.
+- **[`elements/earth/biome`](elements/earth/biome/PACKAGE.md):** seas, coasts, forests and
+  deserts, from how high it is and how wet.
+- **[`elements/earth/weathering`](elements/earth/weathering/PACKAGE.md):** what happens to a
+  place: rain, soot, moss, rust, spray paint, nobody living there any more.
+- **[`elements/earth/planet`](elements/earth/planet/PACKAGE.md):** a planet from far away:
+  its layers of haze and cloud, its storms and its rings.
+- **[`elements/earth/occultation`](elements/earth/occultation/PACKAGE.md):** how thick a ring
+  is, from a star that went behind it.
 
-- **[music/cheeptune](music/cheeptune/PACKAGE.md):** deterministic score
-  synthesizer and musical clock. See
-  [music/cheeptune/README.md](music/cheeptune/README.md).
-- **[music/cuesheet](music/cuesheet/PACKAGE.md):** music-driven scene channel
-  evaluator. See [music/cuesheet/README.md](music/cuesheet/README.md).
-- **[music/beats](music/beats/PACKAGE.md):** editable audio beat grids. See
-  [music/beats/README.md](music/beats/README.md).
+## Going places
 
-## Infrastructure
+- **[`waypoints`](waypoints/PACKAGE.md):** a route, and where you are along it at any moment:
+  how fast, how high and which way up.
+- **[`waypoints/frame`](waypoints/frame/PACKAGE.md):** what "here" means: on the ground, on a
+  planet that turns, or in space beside it.
 
-- **[diskcache](diskcache/PACKAGE.md):** content-keyed disk cache under
-  `SLAYER_CACHE`. See [diskcache/README.md](diskcache/README.md).
-- **[observability](observability/PACKAGE.md):** opt-in metrics and profiling
-  endpoints.
-- **[research](research/PACKAGE.md):** named sourced constants loaded from
-  `research-derived-data.yml`.
-- **[slayerconfig](slayerconfig/PACKAGE.md):** shared reader for
-  `~/.config/slayer/config` (`SLAYER_CONFIG`).
-- **[slayerconfig/configtest](slayerconfig/configtest/PACKAGE.md):** test
-  helper isolating `SLAYER_CONFIG` from user settings.
+## Sound
+
+- **[`music/cheeptune`](music/cheeptune/PACKAGE.md):** a score, and a machine to play it on.
+  One of the machines is a Game Boy.
+- **[`music/beats`](music/beats/PACKAGE.md):** finds the pulse in a recording, for a person
+  to put right.
+- **[`music/cuesheet`](music/cuesheet/PACKAGE.md):** lets the music move things: anything in a
+  scene, by the bar and the beat.
+- **[`scene/cue`](scene/cue/PACKAGE.md):** everything in a shot that can be heard, and when,
+  written by whatever draws it and read by whatever plays it.
+
+## Waves and flows, for their own sake
+
+Each of these can be checked against its own equations, and most of them run on the
+graphics card too.
+
+- **[`simulation/waves`](simulation/waves/PACKAGE.md):** waves of any kind, at any moment,
+  before or after now.
+- **[`simulation/flow`](simulation/flow/PACKAGE.md):** a flat fluid that swirls.
+- **[`simulation/optics`](simulation/optics/PACKAGE.md):** light as a wave: what comes through
+  a slit.
+- **[`simulation/gravitational`](simulation/gravitational/PACKAGE.md):** weak gravitational
+  waves going by.
+- **[`simulation/spectral`](simulation/spectral/PACKAGE.md):** the Fourier transform that the
+  others lean on.
+
+## The graphics card
+
+- **[`metal`](metal/PACKAGE.md):** Go talking to Apple's Metal. You bring a kernel as text,
+  it's compiled when you open it, and there's nothing else to install.
+- **[`scene/drawable`](scene/drawable/PACKAGE.md):** what the card can't draw of a thing, and
+  what to do about it. You can ask without having a card.
+- **[`maths/strategies/scrooge`](maths/strategies/scrooge/PACKAGE.md):** nothing gets made
+  until a picture asks for it, and nothing finer than the picture can show.
+- **[`maths/strategies`](maths/strategies/PACKAGE.md):** what a camera can see, and which of
+  ten thousand lamps are worth asking.
+- **[`scene/footprint`](scene/footprint/PACKAGE.md):** how much of a picture something takes
+  up.
+- **[`scene/storage`](scene/storage/PACKAGE.md):** how much memory something takes up.
+- **[`render/frame`](render/frame/PACKAGE.md):** a picture before it's developed: light, and
+  how far away it came from.
+- **[`trace/extant`](trace/extant/PACKAGE.md):** the names of the ways to draw.
+
+## Keeping house
+
+- **[`assess`](assess/PACKAGE.md):** says what's wrong with something, where, and by how
+  much, in a way that whoever made it can act on, person or agent.
+- **[`research`](research/PACKAGE.md):** published numbers, by name, so that nobody has a copy
+  of their own.
+- **[`diskcache`](diskcache/PACKAGE.md):** remembers what was worked out before, and only for
+  exactly the same question.
+- **[`observability`](observability/PACKAGE.md):** counters and timings, if you turn them on.
+- **[`slayerconfig`](slayerconfig/PACKAGE.md):** reads Slayer's settings file, and refuses one
+  it doesn't understand.
+  [`slayerconfig/configtest`](slayerconfig/configtest/PACKAGE.md) keeps tests away from yours.
+
+A folder with `mock` in its name holds what the tests stand in for something real.

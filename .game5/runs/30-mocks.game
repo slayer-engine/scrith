@@ -4,3 +4,5 @@ mocks . :: go tool mockgen -write_package_comment=false -destination elements/ea
 mocks . :: go tool mockgen -write_package_comment=false -source elements/air/air.go -mock_names=air=MockAir -destination elements/air/mocks/air.go -package mocks
 mocks . :: go tool mockgen -write_package_comment=false -destination scene/shape/warp/mocks/solid.go -package mocks github.com/slayer-engine/scrith/scene/shape/warp Solid
 mocks . :: go tool mockgen -write_package_comment=false -destination assess/mocks/assess.go -package mocks github.com/slayer-engine/scrith/assess Subject,Criterion
+mocks . :: go tool mockgen -write_package_comment=false -destination scene/drawable/mocks/sheet.go -package mocks github.com/slayer-engine/scrith/scene/drawable ForwardSheet,KernelRelief
+mocks . :: go tool mockgen -write_package_comment=false -destination film/mocks/standing.go -package mocks github.com/slayer-engine/scrith/film Standing

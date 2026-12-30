@@ -329,6 +329,11 @@ func (skin *fittedSurface) normals(count []int) []maths.Vec {
 		for range 4 {
 			skin.neighbours(sums, normals)
 			for i, normal := range normals {
+				// A split dropped as unsafe leaves a point that no face uses, with no
+				// neighbours to average; it keeps its nought.
+				if count[i] == 0 {
+					continue
+				}
 				filtered := normal.Scale(1 - fraction).Add(sums[i].Scale(fraction / float64(count[i])))
 				if filtered != (maths.Vec{}) {
 					normals[i] = filtered.Unit()

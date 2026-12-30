@@ -9,6 +9,11 @@ tracer: the sources of radiation and the rays used to record it.
 Lamps include sun, flood, spot, laser and radar; sensors include
 pinhole, lens, equidistant and physical focal lengths and gauges.
 
+`Broad` gives a lamp a size, a ball (`Ball`) or a rectangle
+(`Panel`), so its shadows soften with distance. Each sample of a pixel
+takes its light from one place on it (`OnLamp`, `From`). As an
+`Emitter` it is its middle.
+
 `Look` makes a ray for a pixel. `IdentifiedSensor` gives a sensor a key
 so its rays can be cached. Its doc says it depends only on `maths` and
 libtheme, and a test holds that boundary.

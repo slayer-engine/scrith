@@ -66,24 +66,61 @@ func (f *Field) TapsAt(x, y float64) Taps {
 	xFloor, yFloor := math.Floor(gx), math.Floor(gy)
 	place := Taps{across: CubicWeights(gx - xFloor),
 		down: CubicWeights(gy - yFloor)}
+	// the first sample each way is wrapped into the grid, and each after it
+	// is the next, back at nought past the side: one division and not four
+	column, row := wrapped(int(xFloor)-1, f.N), wrapped(int(yFloor)-1, f.N)
 	for tap := range CubicTaps {
-		place.columns[tap] = wrapped(int(xFloor)+tap-1, f.N)
-		place.rows[tap] = wrapped(int(yFloor)+tap-1, f.N) * f.N
+		place.columns[tap], place.rows[tap] = column, row*f.N
+		if column++; column == f.N {
+			column = 0
+		}
+		if row++; row == f.N {
+			row = 0
+		}
 	}
 	return place
 }
 
 // Of is one of the field's grids read there, as Smooth reads it.
 func (place *Taps) Of(grid []float64) float64 {
+	a0, a1, a2, a3 := place.across[0], place.across[1], place.across[2],
+		place.across[3]
+	c0, c1, c2, c3 := place.columns[0], place.columns[1], place.columns[2],
+		place.columns[3]
 	var total float64
-	for row, at := range place.rows {
+	for row, at := range &place.rows {
 		var line float64
-		for column, along := range place.columns {
-			line += place.across[column] * grid[at+along]
-		}
+		line += a0 * grid[at+c0]
+		line += a1 * grid[at+c1]
+		line += a2 * grid[at+c2]
+		line += a3 * grid[at+c3]
 		total += place.down[row] * line
 	}
 	return total
+}
+
+// both is two of the field's grids read there, each as Of reads it, in one
+// pass: neither's sum waits on the other's, so the two take little longer than
+// one.
+func (place *Taps) both(one, other []float64) (first, second float64) {
+	a0, a1, a2, a3 := place.across[0], place.across[1], place.across[2],
+		place.across[3]
+	c0, c1, c2, c3 := place.columns[0], place.columns[1], place.columns[2],
+		place.columns[3]
+	for row, at := range &place.rows {
+		var line, beside float64
+		line += a0 * one[at+c0]
+		beside += a0 * other[at+c0]
+		line += a1 * one[at+c1]
+		beside += a1 * other[at+c1]
+		line += a2 * one[at+c2]
+		beside += a2 * other[at+c2]
+		line += a3 * one[at+c3]
+		beside += a3 * other[at+c3]
+		first += place.down[row] * line
+		second += place.down[row] * beside
+	}
+	return first, second
 }
 
 // Leans is how a field's surface lies at a place: how much it climbs in a metre
@@ -179,7 +216,8 @@ func (f *Field) source(x, y float64) (px, py float64) {
 	px, py = x, y
 	for range crestRounds {
 		place := f.TapsAt(px, py)
-		px, py = x-chop*place.Of(f.PushX), y-chop*place.Of(f.PushY)
+		alongX, alongY := place.both(f.PushX, f.PushY)
+		px, py = x-chop*alongX, y-chop*alongY
 	}
 	return px, py
 }
@@ -190,17 +228,19 @@ func (f *Field) source(x, y float64) (px, py float64) {
 // is symmetric.
 func (made *Field) carry(at int, f *Field, px, py float64) {
 	place := f.TapsAt(px, py)
-	a := 1 + chop*place.Of(f.StretchXX)
+	stretchXX, stretchYY := place.both(f.StretchXX, f.StretchYY)
+	a := 1 + chop*stretchXX
 	b := chop * place.Of(f.StretchXY)
-	d := 1 + chop*place.Of(f.StretchYY)
+	d := 1 + chop*stretchYY
 	det := math.Max(a*d-b*b, foldFloor)
 	xx, xy, yy := d/det, -b/det, a/det
-	slopeX, slopeY := place.Of(f.SlopeX), place.Of(f.SlopeY)
+	slopeX, slopeY := place.both(f.SlopeX, f.SlopeY)
+	pushX, pushY := place.both(f.PushX, f.PushY)
 	made.Height[at] = place.Of(f.Height)
 	made.SlopeX[at] = xx*slopeX + xy*slopeY
 	made.SlopeY[at] = xy*slopeX + yy*slopeY
-	made.PushX[at] = chop * place.Of(f.PushX)
-	made.PushY[at] = chop * place.Of(f.PushY)
+	made.PushX[at] = chop * pushX
+	made.PushY[at] = chop * pushY
 	made.StretchXX[at], made.StretchXY[at], made.StretchYY[at] = 1-xx,
 		-xy, 1-yy
 }
